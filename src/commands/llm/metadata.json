@@ -1,0 +1,88 @@
+{
+  "name": "llm",
+  "description": "Send prompts directly to LLM without context or memory",
+  "category": "ai",
+  "aiContext": {
+    "purpose": "Direct access to the AI model for one-off queries without conversation context or Taskwerk integration",
+    "capabilities": [
+      "Send standalone prompts to AI",
+      "Process text transformations",
+      "Generate content or code",
+      "Answer general questions",
+      "Pipe input from other commands",
+      "Pipe output to other commands",
+      "No conversation memory",
+      "No Taskwerk context"
+    ],
+    "relatedCommands": ["ask", "agent"],
+    "commonUseCases": [
+      "Quick AI queries without context",
+      "Text processing in pipelines",
+      "Code generation",
+      "General knowledge questions",
+      "Content transformation"
+    ]
+  },
+  "parameters": {
+    "prompt": {
+      "type": "string",
+      "required": false,
+      "position": 0,
+      "variadic": true,
+      "aiHint": "The prompt to send to the AI (or pipe from stdin)"
+    },
+    "model": {
+      "type": "string",
+      "flag": "--model",
+      "alias": "-m",
+      "aiHint": "Specify which AI model to use"
+    },
+    "temperature": {
+      "type": "number",
+      "flag": "--temperature",
+      "alias": "-t",
+      "aiHint": "Control randomness (0.0-2.0, default 0.7)"
+    },
+    "maxTokens": {
+      "type": "number",
+      "flag": "--max-tokens",
+      "aiHint": "Maximum response length"
+    },
+    "system": {
+      "type": "string",
+      "flag": "--system",
+      "alias": "-s",
+      "aiHint": "System prompt to set AI behavior"
+    },
+    "json": {
+      "type": "boolean",
+      "flag": "--json",
+      "alias": "-j",
+      "aiHint": "Request JSON formatted output"
+    }
+  },
+  "examples": [
+    "llm Write a haiku about programming",
+    "echo 'Fix this code: print(helllo world)' | llm",
+    "llm --system 'You are a helpful assistant' How do I learn Rust?",
+    "cat README.md | llm Summarize this document",
+    "llm --json Generate a package.json for a Node.js project",
+    "task list --json | llm 'Analyze these tasks and suggest priorities'"
+  ],
+  "notes": [
+    "No conversation history is maintained",
+    "Each call is completely independent",
+    "Useful for scripting and automation",
+    "Can be used in unix pipelines",
+    "Does not have access to Taskwerk data"
+  ],
+  "pipelineUsage": {
+    "input": "Accepts text from stdin if no prompt provided",
+    "output": "Outputs AI response to stdout",
+    "examples": [
+      "cat file.txt | llm 'Explain this code'",
+      "llm 'Generate test data' > test-data.json",
+      "git diff | llm 'Write a commit message for these changes'"
+    ]
+  }
+}

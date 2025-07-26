@@ -1,0 +1,124 @@
+{
+  "name": "search",
+  "description": "Search for tasks using full-text search and advanced filters",
+  "category": "core",
+  "aliases": ["find"],
+  "aiContext": {
+    "purpose": "Perform powerful searches across all task fields with support for complex queries and filters",
+    "capabilities": [
+      "Full-text search across task titles and descriptions",
+      "Search within comments and notes",
+      "Filter by any task property",
+      "Combine multiple search criteria",
+      "Use advanced operators (AND, OR, NOT)",
+      "Search by date ranges",
+      "Export search results"
+    ],
+    "relatedCommands": ["task", "export"],
+    "commonUseCases": [
+      "Finding tasks containing specific keywords",
+      "Searching for tasks with certain tags",
+      "Finding tasks modified in a date range",
+      "Complex queries with multiple conditions",
+      "Searching across projects"
+    ]
+  },
+  "parameters": {
+    "query": {
+      "type": "string",
+      "required": true,
+      "position": 0,
+      "aiHint": "Search query (supports quotes for exact phrases)"
+    },
+    "status": {
+      "type": "enum",
+      "values": ["todo", "in_progress", "done", "archived", "all"],
+      "flag": "--status",
+      "alias": "-s",
+      "default": "active",
+      "aiHint": "Filter by task status"
+    },
+    "priority": {
+      "type": "enum",
+      "values": ["low", "medium", "high"],
+      "flag": "--priority",
+      "alias": "-p",
+      "aiHint": "Filter by priority level"
+    },
+    "assignee": {
+      "type": "string",
+      "flag": "--assignee",
+      "alias": "-a",
+      "aiHint": "Filter by assignee"
+    },
+    "tags": {
+      "type": "array",
+      "flag": "--tags",
+      "alias": "-t",
+      "aiHint": "Filter by tags (comma-separated)"
+    },
+    "project": {
+      "type": "string",
+      "flag": "--project",
+      "aiHint": "Search within specific project"
+    },
+    "created": {
+      "type": "daterange",
+      "flag": "--created",
+      "aiHint": "Filter by creation date (e.g., '2024-01-01..2024-12-31')"
+    },
+    "modified": {
+      "type": "daterange",
+      "flag": "--modified",
+      "aiHint": "Filter by last modified date"
+    },
+    "limit": {
+      "type": "number",
+      "flag": "--limit",
+      "alias": "-n",
+      "default": 20,
+      "aiHint": "Maximum results to return"
+    },
+    "includeComments": {
+      "type": "boolean",
+      "flag": "--include-comments",
+      "alias": "-c",
+      "aiHint": "Search within task comments"
+    },
+    "regex": {
+      "type": "boolean",
+      "flag": "--regex",
+      "alias": "-r",
+      "aiHint": "Treat query as regular expression"
+    },
+    "caseSensitive": {
+      "type": "boolean",
+      "flag": "--case-sensitive",
+      "alias": "-C",
+      "aiHint": "Make search case-sensitive"
+    }
+  },
+  "examples": [
+    "search 'login bug'",
+    "search 'database' --status todo --priority high",
+    "search 'api' --tags backend,urgent",
+    "search 'refactor' --created 2024-01-01..2024-12-31",
+    "search '\"exact phrase\"' --include-comments",
+    "search 'TODO|FIXME' --regex",
+    "find 'performance' --assignee @me --status in_progress"
+  ],
+  "advancedUsage": {
+    "operators": {
+      "AND": "Both terms must match (default)",
+      "OR": "Either term must match",
+      "NOT": "Exclude matches",
+      "-": "Exclude term (shorthand for NOT)"
+    },
+    "examples": [
+      "search 'bug AND login'",
+      "search 'feature OR enhancement'",
+      "search 'task NOT completed'",
+      "search 'important -archived'"
+    ]
+  }
+}

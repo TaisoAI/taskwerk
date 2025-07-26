@@ -1,0 +1,72 @@
+{
+  "name": "ask",
+  "description": "Ask AI questions about tasks and get help (read-only, maintains chat context)",
+  "category": "ai",
+  "aiContext": {
+    "purpose": "Get AI assistance for understanding tasks, planning work, and answering questions without making changes",
+    "capabilities": [
+      "Answer questions about existing tasks",
+      "Provide task summaries and analysis",
+      "Suggest approaches to problems",
+      "Explain code or technical concepts",
+      "Help with planning and estimation",
+      "Maintain conversation context",
+      "Reference previous messages in chat"
+    ],
+    "relatedCommands": ["agent", "llm", "context"],
+    "commonUseCases": [
+      "Getting task summaries and status updates",
+      "Understanding project structure",
+      "Planning implementation approaches",
+      "Getting coding help and explanations",
+      "Analyzing task dependencies"
+    ]
+  },
+  "parameters": {
+    "question": {
+      "type": "string",
+      "required": true,
+      "position": 0,
+      "variadic": true,
+      "aiHint": "Your question or request for the AI"
+    },
+    "context": {
+      "type": "string",
+      "flag": "--context",
+      "alias": "-c",
+      "aiHint": "Use a specific named conversation context"
+    },
+    "new": {
+      "type": "boolean",
+      "flag": "--new",
+      "alias": "-n",
+      "aiHint": "Start a fresh conversation (ignore history)"
+    },
+    "model": {
+      "type": "string",
+      "flag": "--model",
+      "alias": "-m",
+      "aiHint": "Override the default AI model"
+    },
+    "verbose": {
+      "type": "boolean",
+      "flag": "--verbose",
+      "alias": "-v",
+      "aiHint": "Show additional context information"
+    }
+  },
+  "examples": [
+    "ask What tasks are assigned to me?",
+    "ask How do I implement user authentication?",
+    "ask Summarize the high priority bugs",
+    "ask --context debugging What was the error we discussed?",
+    "ask --new Explain the project structure",
+    "ask Can you help me plan the refactoring of the API module?"
+  ],
+  "notes": [
+    "This command is read-only and cannot modify tasks or files",
+    "Conversation history is maintained within contexts",
+    "Use 'agent' command for AI that can make changes",
+    "Use 'context' command to manage conversations"
+  ]
+}

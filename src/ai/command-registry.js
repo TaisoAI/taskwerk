@@ -1,7 +1,6 @@
-import { readFile } from 'fs/promises';
+import { readFile, readdir } from 'fs/promises';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { glob } from 'glob';
 import { Logger } from '../logging/logger.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -22,22 +21,8 @@ export class CommandRegistry {
    */
   async loadCommands() {
     try {
-      // Find all metadata.json files
-      const metadataFiles = await glob('**/metadata.json', {
-        cwd: join(__dirname, '..', 'commands'),
-        absolute: true
-      });
-
-      for (const file of metadataFiles) {
-        try {
-          const content = await readFile(file, 'utf8');
-          const metadata = JSON.parse(content);
-          this.register(metadata);
-          this.logger.debug('Loaded command metadata', { command: metadata.name });
-        } catch (error) {
-          this.logger.error('Failed to load metadata', { file, error: error.message });
-        }
-      }
+      const commandsDir = join(__dirname, '..', 'commands');
+      await this.scanDirectory(commandsDir);
 
       this.logger.info('Command registry loaded', { 
         commands: this.commands.size,
@@ -45,6 +30,36 @@ export class CommandRegistry {
       });
     } catch (error) {
       this.logger.error('Failed to load commands', { error: error.message });
+    }
+  }
+
+  /**
+   * Recursively scan directory for metadata.json files
+   */
+  async scanDirectory(dir) {
+    try {
+      const entries = await readdir(dir, { withFileTypes: true });
+      
+      for (const entry of entries) {
+        const fullPath = join(dir, entry.name);
+        
+        if (entry.isDirectory()) {
+          // Recursively scan subdirectories
+          await this.scanDirectory(fullPath);
+        } else if (entry.name === 'metadata.json') {
+          // Load metadata file
+          try {
+            const content = await readFile(fullPath, 'utf8');
+            const metadata = JSON.parse(content);
+            this.register(metadata);
+            this.logger.debug('Loaded command metadata', { command: metadata.name });
+          } catch (error) {
+            this.logger.error('Failed to load metadata', { file: fullPath, error: error.message });
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.error('Failed to scan directory', { dir, error: error.message });
     }
   }
 
@@ -181,7 +196,7 @@ export class CommandRegistry {
    * Find subcommands that match intent
    */
   findSubcommandsForIntent(metadata, intent) {
-    if (!metadata.subcommands) return [];
+    if (!metadata.subcommands) {return [];}
 
     const matches = [];
     
@@ -207,12 +222,12 @@ export class CommandRegistry {
    * Check if text matches intent
    */
   matchesIntent(text, intent) {
-    if (intent.action && text.includes(intent.action)) return true;
-    if (intent.target && text.includes(intent.target)) return true;
+    if (intent.action && text.includes(intent.action)) {return true;}
+    if (intent.target && text.includes(intent.target)) {return true;}
     
     // Check filter keywords
     for (const [key, value] of Object.entries(intent.filters || {})) {
-      if (text.includes(key) || text.includes(value)) return true;
+      if (text.includes(key) || text.includes(value)) {return true;}
     }
     
     return false;
@@ -225,7 +240,7 @@ export class CommandRegistry {
     const parts = commandPath.split(' ');
     const mainCommand = this.commands.get(parts[0]);
     
-    if (!mainCommand) return [];
+    if (!mainCommand) {return [];}
     
     if (parts.length === 1) {
       // Collect all examples from subcommands
@@ -250,7 +265,7 @@ export class CommandRegistry {
    */
   getRelatedCommands(commandName) {
     const metadata = this.commands.get(commandName);
-    if (!metadata) return [];
+    if (!metadata) {return [];}
     
     const related = new Set(metadata.aiContext?.relatedCommands || []);
     
@@ -272,7 +287,7 @@ export class CommandRegistry {
    */
   generateAIHelp(commandName) {
     const metadata = this.commands.get(commandName);
-    if (!metadata) return null;
+    if (!metadata) {return null;}
 
     let help = `# ${metadata.name} - ${metadata.description}\n\n`;
     

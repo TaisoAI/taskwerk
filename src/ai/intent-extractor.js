@@ -236,15 +236,15 @@ export class IntentExtractor {
    */
   getExampleQueries() {
     return [
-      "Show me all my high priority tasks",
+      'Show me all my high priority tasks',
       "Create a new task 'Fix login bug' with high priority",
-      "List tasks assigned to john",
-      "Update TASK-001 to done",
-      "Find all bugs in progress",
-      "Archive completed tasks from last week",
+      'List tasks assigned to john',
+      'Update TASK-001 to done',
+      'Find all bugs in progress',
+      'Archive completed tasks from last week',
       "Add a comment to TASK-005 'Started working on this'",
-      "Delete all archived tasks",
-      "How many tasks are overdue?",
+      'Delete all archived tasks',
+      'How many tasks are overdue?',
       "Show me today's completed tasks"
     ];
   }

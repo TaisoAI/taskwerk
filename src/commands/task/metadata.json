@@ -180,10 +180,7 @@
             "aiHint": "Skip confirmation prompt"
           }
         },
-        "examples": [
-          "task delete TASK-001",
-          "task delete TASK-002 --force"
-        ]
+        "examples": ["task delete TASK-001", "task delete TASK-002 --force"]
       }
     },
     "show": {
@@ -199,10 +196,7 @@
             "aiHint": "Task ID to show"
           }
         },
-        "examples": [
-          "task show TASK-001",
-          "task info TASK-002"
-        ]
+        "examples": ["task show TASK-001", "task info TASK-002"]
       }
     },
     "comment": {
@@ -245,10 +239,7 @@
             "aiHint": "Archive tasks completed before this date"
           }
         },
-        "examples": [
-          "task archive --all",
-          "task archive --before 2024-01-01"
-        ]
+        "examples": ["task archive --all", "task archive --before 2024-01-01"]
       }
     }
   }

@@ -24,9 +24,9 @@ export class CommandRegistry {
       const commandsDir = join(__dirname, '..', 'commands');
       await this.scanDirectory(commandsDir);
 
-      this.logger.info('Command registry loaded', { 
+      this.logger.info('Command registry loaded', {
         commands: this.commands.size,
-        categories: this.categories.size 
+        categories: this.categories.size,
       });
     } catch (error) {
       this.logger.error('Failed to load commands', { error: error.message });
@@ -39,10 +39,10 @@ export class CommandRegistry {
   async scanDirectory(dir) {
     try {
       const entries = await readdir(dir, { withFileTypes: true });
-      
+
       for (const entry of entries) {
         const fullPath = join(dir, entry.name);
-        
+
         if (entry.isDirectory()) {
           // Recursively scan subdirectories
           await this.scanDirectory(fullPath);
@@ -82,7 +82,7 @@ export class CommandRegistry {
     if (metadata.subcommands) {
       for (const [subName, subData] of Object.entries(metadata.subcommands)) {
         const fullName = `${metadata.name} ${subName}`;
-        
+
         if (subData.aliases) {
           for (const alias of subData.aliases) {
             this.aliases.set(`${metadata.name} ${alias}`, fullName);
@@ -99,7 +99,7 @@ export class CommandRegistry {
     const context = {
       commands: {},
       categories: {},
-      capabilities: []
+      capabilities: [],
     };
 
     // Build command summaries
@@ -108,7 +108,7 @@ export class CommandRegistry {
         description: metadata.description,
         category: metadata.category,
         purpose: metadata.aiContext?.purpose,
-        subcommands: metadata.subcommands ? Object.keys(metadata.subcommands) : []
+        subcommands: metadata.subcommands ? Object.keys(metadata.subcommands) : [],
       };
 
       // Collect capabilities
@@ -134,11 +134,11 @@ export class CommandRegistry {
     for (const [name, metadata] of this.commands) {
       const score = this.scoreCommandForIntent(metadata, intent);
       if (score > 0) {
-        matches.push({ 
-          command: name, 
+        matches.push({
+          command: name,
           metadata,
           score,
-          subcommands: this.findSubcommandsForIntent(metadata, intent)
+          subcommands: this.findSubcommandsForIntent(metadata, intent),
         });
       }
     }
@@ -196,25 +196,30 @@ export class CommandRegistry {
    * Find subcommands that match intent
    */
   findSubcommandsForIntent(metadata, intent) {
-    if (!metadata.subcommands) {return [];}
+    if (!metadata.subcommands) {
+      return [];
+    }
 
     const matches = [];
-    
+
     for (const [name, subData] of Object.entries(metadata.subcommands)) {
       let score = 0;
-      
+
       const purpose = subData.aiContext?.purpose?.toLowerCase() || '';
       const description = subData.description?.toLowerCase() || '';
-      
-      if (intent.action && (purpose.includes(intent.action) || description.includes(intent.action))) {
+
+      if (
+        intent.action &&
+        (purpose.includes(intent.action) || description.includes(intent.action))
+      ) {
         score += 5;
       }
-      
+
       if (score > 0) {
         matches.push({ name, score, data: subData });
       }
     }
-    
+
     return matches.sort((a, b) => b.score - a.score);
   }
 
@@ -222,14 +227,20 @@ export class CommandRegistry {
    * Check if text matches intent
    */
   matchesIntent(text, intent) {
-    if (intent.action && text.includes(intent.action)) {return true;}
-    if (intent.target && text.includes(intent.target)) {return true;}
-    
+    if (intent.action && text.includes(intent.action)) {
+      return true;
+    }
+    if (intent.target && text.includes(intent.target)) {
+      return true;
+    }
+
     // Check filter keywords
     for (const [key, value] of Object.entries(intent.filters || {})) {
-      if (text.includes(key) || text.includes(value)) {return true;}
+      if (text.includes(key) || text.includes(value)) {
+        return true;
+      }
     }
-    
+
     return false;
   }
 
@@ -239,9 +250,11 @@ export class CommandRegistry {
   getCommandExamples(commandPath) {
     const parts = commandPath.split(' ');
     const mainCommand = this.commands.get(parts[0]);
-    
-    if (!mainCommand) {return [];}
-    
+
+    if (!mainCommand) {
+      return [];
+    }
+
     if (parts.length === 1) {
       // Collect all examples from subcommands
       const examples = [];
@@ -254,7 +267,7 @@ export class CommandRegistry {
       }
       return examples;
     }
-    
+
     // Get specific subcommand examples
     const subCommand = mainCommand.subcommands?.[parts[1]];
     return subCommand?.aiContext?.examples || [];
@@ -265,10 +278,12 @@ export class CommandRegistry {
    */
   getRelatedCommands(commandName) {
     const metadata = this.commands.get(commandName);
-    if (!metadata) {return [];}
-    
+    if (!metadata) {
+      return [];
+    }
+
     const related = new Set(metadata.aiContext?.relatedCommands || []);
-    
+
     // Add commands from same category
     if (metadata.category) {
       const categoryCommands = this.categories.get(metadata.category) || [];
@@ -278,7 +293,7 @@ export class CommandRegistry {
         }
       }
     }
-    
+
     return Array.from(related);
   }
 
@@ -287,14 +302,16 @@ export class CommandRegistry {
    */
   generateAIHelp(commandName) {
     const metadata = this.commands.get(commandName);
-    if (!metadata) {return null;}
+    if (!metadata) {
+      return null;
+    }
 
     let help = `# ${metadata.name} - ${metadata.description}\n\n`;
-    
+
     if (metadata.aiContext?.purpose) {
       help += `**Purpose**: ${metadata.aiContext.purpose}\n\n`;
     }
-    
+
     if (metadata.aiContext?.capabilities) {
       help += `**Capabilities**:\n`;
       for (const cap of metadata.aiContext.capabilities) {
@@ -302,7 +319,7 @@ export class CommandRegistry {
       }
       help += '\n';
     }
-    
+
     if (metadata.subcommands) {
       help += `**Subcommands**:\n`;
       for (const [name, sub] of Object.entries(metadata.subcommands)) {
@@ -310,7 +327,7 @@ export class CommandRegistry {
       }
       help += '\n';
     }
-    
+
     const examples = this.getCommandExamples(metadata.name);
     if (examples.length > 0) {
       help += `**Examples**:\n`;
@@ -318,7 +335,7 @@ export class CommandRegistry {
         help += `- \`${example}\`\n`;
       }
     }
-    
+
     return help;
   }
 }

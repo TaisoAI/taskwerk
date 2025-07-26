@@ -6,41 +6,48 @@ import { Logger } from '../logging/logger.js';
 export class IntentExtractor {
   constructor() {
     this.logger = new Logger('intent-extractor');
-    
+
     // Action patterns
     this.actionPatterns = [
       // Create actions
       { pattern: /\b(create|add|new|make)\b/i, action: 'create' },
       { pattern: /\b(start|begin|initiate)\b/i, action: 'create' },
-      
+
       // Read actions
       { pattern: /\b(show|list|find|search|get|display|view)\b/i, action: 'read' },
       { pattern: /\b(what|which|where|how many)\b/i, action: 'read' },
-      
+
       // Update actions
       { pattern: /\b(update|change|modify|edit|set|mark|move)\b/i, action: 'update' },
       { pattern: /\b(assign|reassign|complete|finish|done)\b/i, action: 'update' },
-      
+
       // Delete actions
       { pattern: /\b(delete|remove|destroy|clear|archive)\b/i, action: 'delete' },
-      
+
       // Analyze actions
       { pattern: /\b(analyze|report|summarize|count|statistics)\b/i, action: 'analyze' },
-      { pattern: /\b(how much|how long|progress)\b/i, action: 'analyze' }
+      { pattern: /\b(how much|how long|progress)\b/i, action: 'analyze' },
     ];
-    
+
     // Target patterns
     this.targetPatterns = [
       { pattern: /\b(task|tasks|todo|todos|item|items)\b/i, target: 'task' },
       { pattern: /\b(bug|bugs|issue|issues|problem|problems)\b/i, target: 'task', modifier: 'bug' },
-      { pattern: /\b(feature|features|enhancement|enhancements)\b/i, target: 'task', modifier: 'feature' },
-      { pattern: /\b(context|contexts|conversation|conversations|chat|chats)\b/i, target: 'context' },
+      {
+        pattern: /\b(feature|features|enhancement|enhancements)\b/i,
+        target: 'task',
+        modifier: 'feature',
+      },
+      {
+        pattern: /\b(context|contexts|conversation|conversations|chat|chats)\b/i,
+        target: 'context',
+      },
       { pattern: /\b(config|configuration|settings|preferences)\b/i, target: 'config' },
       { pattern: /\b(project|projects)\b/i, target: 'project' },
       { pattern: /\b(tag|tags|label|labels)\b/i, target: 'tag' },
-      { pattern: /\b(comment|comments|note|notes)\b/i, target: 'comment' }
+      { pattern: /\b(comment|comments|note|notes)\b/i, target: 'comment' },
     ];
-    
+
     // Filter patterns
     this.filterPatterns = [
       // Status filters
@@ -48,32 +55,35 @@ export class IntentExtractor {
       { pattern: /\b(in[- ]progress|working on|active)\b/i, filter: { status: 'in_progress' } },
       { pattern: /\b(done|completed|finished|closed)\b/i, filter: { status: 'done' } },
       { pattern: /\b(archived)\b/i, filter: { status: 'archived' } },
-      
+
       // Priority filters
-      { pattern: /\b(high[- ]priority|urgent|critical|important)\b/i, filter: { priority: 'high' } },
+      {
+        pattern: /\b(high[- ]priority|urgent|critical|important)\b/i,
+        filter: { priority: 'high' },
+      },
       { pattern: /\b(medium[- ]priority|normal)\b/i, filter: { priority: 'medium' } },
       { pattern: /\b(low[- ]priority|minor)\b/i, filter: { priority: 'low' } },
-      
+
       // Assignment filters
       { pattern: /\b(my|mine|assigned to me|I'm working on)\b/i, filter: { assignee: '@me' } },
       { pattern: /\b(unassigned|no one|nobody)\b/i, filter: { assignee: 'unassigned' } },
       { pattern: /assigned to (\w+)/i, filter: { assignee: '$1' }, capture: true },
-      
+
       // Time filters
       { pattern: /\b(today|todays)\b/i, filter: { time: 'today' } },
       { pattern: /\b(yesterday|yesterdays)\b/i, filter: { time: 'yesterday' } },
       { pattern: /\b(this week|current week)\b/i, filter: { time: 'this_week' } },
       { pattern: /\b(last week|previous week)\b/i, filter: { time: 'last_week' } },
-      { pattern: /\b(overdue|late|past due)\b/i, filter: { time: 'overdue' } }
+      { pattern: /\b(overdue|late|past due)\b/i, filter: { time: 'overdue' } },
     ];
-    
+
     // Modifier patterns
     this.modifierPatterns = [
       { pattern: /\b(all|every|each)\b/i, modifier: 'all' },
       { pattern: /\b(bulk|multiple|batch)\b/i, modifier: 'bulk' },
       { pattern: /\b(recursive|recursively|nested)\b/i, modifier: 'recursive' },
       { pattern: /\b(interactive|interactively)\b/i, modifier: 'interactive' },
-      { pattern: /\b(force|forced|skip confirmation)\b/i, modifier: 'force' }
+      { pattern: /\b(force|forced|skip confirmation)\b/i, modifier: 'force' },
     ];
   }
 
@@ -88,9 +98,9 @@ export class IntentExtractor {
       filters: {},
       modifiers: [],
       entities: {},
-      confidence: 0
+      confidence: 0,
     };
-    
+
     // Extract action
     for (const { pattern, action } of this.actionPatterns) {
       if (pattern.test(input)) {
@@ -99,7 +109,7 @@ export class IntentExtractor {
         break;
       }
     }
-    
+
     // Extract target
     for (const { pattern, target, modifier } of this.targetPatterns) {
       if (pattern.test(input)) {
@@ -111,7 +121,7 @@ export class IntentExtractor {
         break;
       }
     }
-    
+
     // Extract filters
     for (const { pattern, filter, capture } of this.filterPatterns) {
       const match = input.match(pattern);
@@ -126,7 +136,7 @@ export class IntentExtractor {
         intent.confidence += 0.1;
       }
     }
-    
+
     // Extract modifiers
     for (const { pattern, modifier } of this.modifierPatterns) {
       if (pattern.test(input)) {
@@ -134,21 +144,21 @@ export class IntentExtractor {
         intent.confidence += 0.05;
       }
     }
-    
+
     // Extract specific entities
     this.extractEntities(input, intent);
-    
+
     // Infer missing parts
     this.inferIntent(intent);
-    
+
     // Cap confidence at 1.0
     intent.confidence = Math.min(intent.confidence, 1.0);
-    
-    this.logger.debug('Extracted intent', { 
-      input: input.substring(0, 50) + '...', 
-      intent 
+
+    this.logger.debug('Extracted intent', {
+      input: input.substring(0, 50) + '...',
+      intent,
     });
-    
+
     return intent;
   }
 
@@ -163,7 +173,7 @@ export class IntentExtractor {
       intent.entities.taskIds = taskIds;
       intent.confidence += 0.1;
     }
-    
+
     // Extract quoted strings (titles, descriptions)
     const quotedPattern = /["']([^"']+)["']/g;
     const quoted = [];
@@ -175,7 +185,7 @@ export class IntentExtractor {
       intent.entities.quoted = quoted;
       intent.confidence += 0.1;
     }
-    
+
     // Extract tags (words starting with # or after --tags)
     const tagPattern = /#(\w+)|--tags?\s+([^\s]+)/g;
     const tags = [];
@@ -189,7 +199,7 @@ export class IntentExtractor {
       intent.entities.tags = tags;
       intent.filters.tags = tags;
     }
-    
+
     // Extract numbers
     const numberPattern = /\b(\d+)\b/g;
     const numbers = input.match(numberPattern);
@@ -212,7 +222,7 @@ export class IntentExtractor {
         intent.confidence += 0.2;
       }
     }
-    
+
     // If we have task IDs, likely a specific operation
     if (intent.entities.taskIds && intent.entities.taskIds.length > 0) {
       if (!intent.action) {
@@ -223,7 +233,7 @@ export class IntentExtractor {
         intent.confidence += 0.1;
       }
     }
-    
+
     // Default target to task if we have an action but no target
     if (intent.action && !intent.target) {
       intent.target = 'task';
@@ -245,7 +255,7 @@ export class IntentExtractor {
       "Add a comment to TASK-005 'Started working on this'",
       'Delete all archived tasks',
       'How many tasks are overdue?',
-      "Show me today's completed tasks"
+      "Show me today's completed tasks",
     ];
   }
 
@@ -254,15 +264,15 @@ export class IntentExtractor {
    */
   describeIntent(intent) {
     const parts = [];
-    
+
     if (intent.action) {
       parts.push(`${intent.action} operation`);
     }
-    
+
     if (intent.target) {
       parts.push(`on ${intent.target}(s)`);
     }
-    
+
     const filters = [];
     for (const [key, value] of Object.entries(intent.filters)) {
       filters.push(`${key}: ${value}`);
@@ -270,11 +280,11 @@ export class IntentExtractor {
     if (filters.length > 0) {
       parts.push(`with filters: ${filters.join(', ')}`);
     }
-    
+
     if (intent.modifiers.length > 0) {
       parts.push(`(${intent.modifiers.join(', ')})`);
     }
-    
+
     return parts.join(' ') || 'No clear intent detected';
   }
 }

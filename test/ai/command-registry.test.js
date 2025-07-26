@@ -12,7 +12,7 @@ describe('CommandRegistry', () => {
   describe('loadCommands', () => {
     it('should load command metadata from filesystem', async () => {
       await registry.loadCommands();
-      
+
       // Should have loaded at least task command
       expect(registry.commands.has('task')).toBe(true);
       expect(registry.commands.has('context')).toBe(true);
@@ -22,10 +22,10 @@ describe('CommandRegistry', () => {
 
     it('should organize commands by category', async () => {
       await registry.loadCommands();
-      
+
       expect(registry.categories.has('core')).toBe(true);
       expect(registry.categories.has('ai')).toBe(true);
-      
+
       const coreCommands = registry.categories.get('core');
       expect(coreCommands).toContain('task');
       expect(coreCommands).toContain('search');
@@ -42,9 +42,9 @@ describe('CommandRegistry', () => {
         action: 'create',
         target: 'task',
         filters: {},
-        modifiers: []
+        modifiers: [],
       };
-      
+
       const matches = registry.findCommandsForIntent(intent);
       expect(matches.length).toBeGreaterThan(0);
       expect(matches[0].command).toBe('task');
@@ -55,9 +55,9 @@ describe('CommandRegistry', () => {
         action: 'read',
         target: 'task',
         filters: { priority: 'high' },
-        modifiers: []
+        modifiers: [],
       };
-      
+
       const matches = registry.findCommandsForIntent(intent);
       const commandNames = matches.map(m => m.command);
       expect(commandNames).toContain('task');
@@ -131,7 +131,9 @@ describe('IntentExtractor', () => {
     });
 
     it('should extract quoted strings', async () => {
-      const intent = await extractor.extractIntent('create task "Fix the login bug" with high priority');
+      const intent = await extractor.extractIntent(
+        'create task "Fix the login bug" with high priority'
+      );
       expect(intent.entities.quoted).toContain('Fix the login bug');
       expect(intent.filters.priority).toBe('high');
     });
@@ -149,9 +151,9 @@ describe('IntentExtractor', () => {
         action: 'create',
         target: 'task',
         filters: { priority: 'high' },
-        modifiers: ['bulk']
+        modifiers: ['bulk'],
       };
-      
+
       const description = extractor.describeIntent(intent);
       expect(description).toContain('create');
       expect(description).toContain('task');

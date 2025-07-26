@@ -295,6 +295,33 @@ Help me implement JWT authentication for the user API
 I'll help you implement JWT authentication. Let me break this down...
 ```
 
+### AI Command Intelligence
+
+Taskwerk's AI assistants use a sophisticated metadata system to understand your intent and suggest the right commands:
+
+```bash
+# Natural language queries
+$ taskwerk ask "how do I find all my high priority bugs?"
+
+# AI understands your intent and suggests:
+task list --priority high --tags bug
+search 'bug' --priority high --assignee @me
+
+# Discover command capabilities
+$ taskwerk ask "what can I do with contexts?"
+
+# Learn about features naturally
+$ taskwerk ask "show me overdue tasks"
+```
+
+The AI metadata system:
+- **Understands Intent**: Extracts what you're trying to do from natural language
+- **Suggests Commands**: Provides relevant command examples based on your needs
+- **Self-Updates**: Automatically learns about new commands as they're added
+- **Context-Aware**: Provides help specific to your current situation
+
+See [AI Metadata System](docs/ai-metadata-system.md) for technical details.
+
 ## 📋 Core Features
 
 ### Task Management

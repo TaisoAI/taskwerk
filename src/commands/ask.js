@@ -127,24 +127,24 @@ The AI assistant has read-only access and can help with:
         // Load command metadata
         const commandRegistry = new CommandRegistry();
         await commandRegistry.loadCommands();
-        
+
         // Extract intent from question
         const intentExtractor = new IntentExtractor();
         const intent = await intentExtractor.extractIntent(question);
-        
+
         // Find relevant commands for the intent
         const relevantCommands = commandRegistry.findCommandsForIntent(intent);
-        
+
         // Build messages
         // Generate dynamic command reference
         const commands = getStandardTaskCommands();
         const commandReference = generateCommandReference(commands);
         const toolReference = generateToolReference(toolExecutor);
-        
+
         // Generate AI context from metadata
         const aiCommandContext = commandRegistry.getCommandContext();
         const intentDescription = intentExtractor.describeIntent(intent);
-        
+
         // Build relevant command examples
         let relevantExamples = '';
         if (relevantCommands.length > 0) {
@@ -153,7 +153,11 @@ The AI assistant has read-only access and can help with:
             const examples = commandRegistry.getCommandExamples(match.command);
             if (examples.length > 0) {
               relevantExamples += `\n${match.command}:\n`;
-              relevantExamples += examples.slice(0, 2).map(ex => `  ${ex}`).join('\n') + '\n';
+              relevantExamples +=
+                examples
+                  .slice(0, 2)
+                  .map(ex => `  ${ex}`)
+                  .join('\n') + '\n';
             }
           }
         }

@@ -48,11 +48,7 @@
             "aiHint": "Show only project-specific conversations"
           }
         },
-        "examples": [
-          "context list",
-          "context list --all",
-          "context list --global"
-        ]
+        "examples": ["context list", "context list --all", "context list --global"]
       }
     },
     "use": {
@@ -99,10 +95,7 @@
             "aiHint": "Create as global context (available across all projects)"
           }
         },
-        "examples": [
-          "context new architecture-discussion",
-          "context new learning-rust --global"
-        ]
+        "examples": ["context new architecture-discussion", "context new learning-rust --global"]
       }
     },
     "show": {
@@ -118,11 +111,7 @@
             "aiHint": "Context name (current if not specified)"
           }
         },
-        "examples": [
-          "context show",
-          "context show debugging",
-          "context info general"
-        ]
+        "examples": ["context show", "context show debugging", "context info general"]
       }
     },
     "delete": {
@@ -144,10 +133,7 @@
             "aiHint": "Skip confirmation prompt"
           }
         },
-        "examples": [
-          "context delete old-feature",
-          "context delete temp-debugging --force"
-        ]
+        "examples": ["context delete old-feature", "context delete temp-debugging --force"]
       }
     },
     "rename": {
@@ -192,11 +178,7 @@
             "aiHint": "Show what would be deleted without actually deleting"
           }
         },
-        "examples": [
-          "context clean",
-          "context clean --days 30",
-          "context clean --dry-run"
-        ]
+        "examples": ["context clean", "context clean --days 30", "context clean --dry-run"]
       }
     }
   }

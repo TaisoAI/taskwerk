@@ -1,0 +1,255 @@
+{
+  "name": "task",
+  "description": "Manage tasks - create, update, delete, and query tasks",
+  "category": "core",
+  "aiContext": {
+    "purpose": "Complete task management including creation, updates, queries, and bulk operations",
+    "capabilities": [
+      "Create new tasks with title, description, priority, and tags",
+      "Update task properties (status, priority, assignee, etc.)",
+      "Delete or archive tasks",
+      "List and filter tasks by various criteria",
+      "Perform bulk operations on multiple tasks",
+      "Add comments and track task history"
+    ],
+    "relatedCommands": ["search", "export", "import", "report"],
+    "commonUseCases": [
+      "Creating a new task for bug fixes or features",
+      "Updating task status as work progresses",
+      "Finding all tasks assigned to you",
+      "Listing high-priority uncompleted tasks",
+      "Archiving completed tasks"
+    ]
+  },
+  "subcommands": {
+    "add": {
+      "description": "Create a new task",
+      "aiContext": {
+        "purpose": "Add a new task to the system with optional metadata",
+        "parameters": {
+          "title": {
+            "type": "string",
+            "required": true,
+            "aiHint": "Brief description of what needs to be done"
+          },
+          "description": {
+            "type": "string",
+            "flag": "--description",
+            "alias": "-d",
+            "aiHint": "Detailed explanation of the task"
+          },
+          "priority": {
+            "type": "enum",
+            "values": ["low", "medium", "high"],
+            "default": "medium",
+            "flag": "--priority",
+            "alias": "-p",
+            "aiHint": "How important/urgent this task is"
+          },
+          "assignee": {
+            "type": "string",
+            "flag": "--assignee",
+            "alias": "-a",
+            "aiHint": "Who should work on this task"
+          },
+          "tags": {
+            "type": "array",
+            "flag": "--tags",
+            "alias": "-t",
+            "aiHint": "Labels for categorizing the task"
+          },
+          "project": {
+            "type": "string",
+            "flag": "--project",
+            "aiHint": "Project this task belongs to"
+          }
+        },
+        "examples": [
+          "task add 'Fix login bug' --priority high --tags bug,auth",
+          "task add 'Update documentation' -d 'Add examples for new API endpoints'",
+          "task add 'Review PR #123' --assignee @john --priority medium"
+        ]
+      }
+    },
+    "list": {
+      "description": "List tasks with optional filters",
+      "aliases": ["ls"],
+      "aiContext": {
+        "purpose": "View tasks with powerful filtering and sorting options",
+        "parameters": {
+          "status": {
+            "type": "enum",
+            "values": ["todo", "in_progress", "done", "archived"],
+            "flag": "--status",
+            "alias": "-s",
+            "aiHint": "Filter by task status"
+          },
+          "priority": {
+            "type": "enum",
+            "values": ["low", "medium", "high"],
+            "flag": "--priority",
+            "alias": "-p",
+            "aiHint": "Filter by priority level"
+          },
+          "assignee": {
+            "type": "string",
+            "flag": "--assignee",
+            "alias": "-a",
+            "aiHint": "Filter by who the task is assigned to"
+          },
+          "tags": {
+            "type": "array",
+            "flag": "--tags",
+            "alias": "-t",
+            "aiHint": "Filter by tags"
+          },
+          "limit": {
+            "type": "number",
+            "flag": "--limit",
+            "alias": "-n",
+            "default": 20,
+            "aiHint": "Maximum number of tasks to show"
+          },
+          "sort": {
+            "type": "enum",
+            "values": ["created", "updated", "priority", "status"],
+            "flag": "--sort",
+            "default": "updated",
+            "aiHint": "How to order the results"
+          }
+        },
+        "examples": [
+          "task list --status todo --priority high",
+          "task list --assignee @me --limit 10",
+          "task list --tags bug --sort priority"
+        ]
+      }
+    },
+    "update": {
+      "description": "Update an existing task",
+      "aiContext": {
+        "purpose": "Modify properties of an existing task",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Task ID to update (e.g., TASK-001)"
+          },
+          "status": {
+            "type": "enum",
+            "values": ["todo", "in_progress", "done"],
+            "flag": "--status",
+            "alias": "-s"
+          },
+          "priority": {
+            "type": "enum",
+            "values": ["low", "medium", "high"],
+            "flag": "--priority",
+            "alias": "-p"
+          },
+          "assignee": {
+            "type": "string",
+            "flag": "--assignee",
+            "alias": "-a"
+          }
+        },
+        "examples": [
+          "task update TASK-001 --status in_progress",
+          "task update TASK-002 --priority high --assignee @sarah",
+          "task update TASK-003 --status done"
+        ]
+      }
+    },
+    "delete": {
+      "description": "Delete a task",
+      "aliases": ["remove", "rm"],
+      "aiContext": {
+        "purpose": "Permanently remove a task from the system",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Task ID to delete"
+          },
+          "force": {
+            "type": "boolean",
+            "flag": "--force",
+            "alias": "-f",
+            "aiHint": "Skip confirmation prompt"
+          }
+        },
+        "examples": [
+          "task delete TASK-001",
+          "task delete TASK-002 --force"
+        ]
+      }
+    },
+    "show": {
+      "description": "Show detailed information about a task",
+      "aliases": ["info", "get"],
+      "aiContext": {
+        "purpose": "Display complete details about a specific task",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Task ID to show"
+          }
+        },
+        "examples": [
+          "task show TASK-001",
+          "task info TASK-002"
+        ]
+      }
+    },
+    "comment": {
+      "description": "Add a comment to a task",
+      "aiContext": {
+        "purpose": "Add notes or updates to a task's history",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Task ID to comment on"
+          },
+          "message": {
+            "type": "string",
+            "required": true,
+            "position": 1,
+            "aiHint": "Comment text"
+          }
+        },
+        "examples": [
+          "task comment TASK-001 'Started working on this'",
+          "task comment TASK-002 'Blocked by API changes'"
+        ]
+      }
+    },
+    "archive": {
+      "description": "Archive completed tasks",
+      "aiContext": {
+        "purpose": "Move completed tasks to archive to keep active list clean",
+        "parameters": {
+          "all": {
+            "type": "boolean",
+            "flag": "--all",
+            "aiHint": "Archive all completed tasks"
+          },
+          "before": {
+            "type": "date",
+            "flag": "--before",
+            "aiHint": "Archive tasks completed before this date"
+          }
+        },
+        "examples": [
+          "task archive --all",
+          "task archive --before 2024-01-01"
+        ]
+      }
+    }
+  }
+}

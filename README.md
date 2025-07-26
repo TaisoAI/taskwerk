@@ -486,7 +486,21 @@ npm run dev -- list
 npm run build
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+### Release Process
+
+We use a two-phase release process for reliability:
+
+```bash
+# Phase 1: Validate with CI
+npm run run-ci
+
+# Phase 2: Publish release (after CI passes)
+npm run publish-release
+```
+
+See [docs/release-process.md](docs/release-process.md) for detailed release instructions.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines.
 
 ## 📄 License
 

@@ -1,6 +1,6 @@
 {
   "name": "taskwerk",
-  "version": "0.7.13",
+  "version": "0.7.14-dev1",
   "author": "manu chatterjee <deftio@deftio.com>",
   "description": "A task management CLI for developers and AI agents working together",
   "repository": {
@@ -34,6 +34,8 @@
     "build:exe": "node scripts/build-executables.js",
     "make-release": "node scripts/make-release.js",
     "make-release-dry-run": "echo 'Dry run for release process - checks tests and build'",
+    "run-ci": "node scripts/run-ci.js",
+    "publish-release": "node scripts/publish-release.js",
     "ci:status": "node scripts/check-ci-status.js",
     "ci:logs": "gh run view --log-failed",
     "dev:start": "node scripts/dev-version.js start",

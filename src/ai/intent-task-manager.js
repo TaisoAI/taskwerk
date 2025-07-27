@@ -461,4 +461,54 @@ export class IntentTaskManager {
     this.logger.info(`Updated intent ${intentId} metadata`);
     return this.getIntent(intentId);
   }
+
+  /**
+   * Update intent fields
+   * @param {string} intentId - Intent ID
+   * @param {Object} updates - Fields to update (description, commitment_level)
+   * @returns {Promise<Object>} Updated intent
+   */
+  async updateIntent(intentId, updates) {
+    // Verify intent exists
+    const intent = this.getIntent(intentId);
+    
+    // Build dynamic update query
+    const fields = [];
+    const values = [];
+    
+    if (updates.description !== undefined) {
+      fields.push('description = ?');
+      values.push(updates.description);
+    }
+    
+    if (updates.commitment_level !== undefined) {
+      const validLevels = ['explicit', 'implied', 'casual'];
+      if (!validLevels.includes(updates.commitment_level)) {
+        throw new ValidationError(
+          `Invalid commitment_level: ${updates.commitment_level}. Must be one of: ${validLevels.join(', ')}`
+        );
+      }
+      fields.push('commitment_level = ?');
+      values.push(updates.commitment_level);
+    }
+    
+    if (fields.length === 0) {
+      return intent; // Nothing to update
+    }
+    
+    // Add intent ID as last parameter
+    values.push(intentId);
+    
+    const stmt = this.db.prepare(`
+      UPDATE intent_items SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?
+    `);
+    
+    const result = stmt.run(...values);
+    if (result.changes === 0) {
+      throw new ValidationError(`Intent not found: ${intentId}`);
+    }
+    
+    this.logger.info(`Updated intent ${intentId} fields: ${Object.keys(updates).join(', ')}`);
+    return this.getIntent(intentId);
+  }
 }

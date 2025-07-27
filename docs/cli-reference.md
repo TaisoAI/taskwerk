@@ -375,6 +375,113 @@ taskwerk context delete CHAT-005 --force
 **Options:**
 - `-f, --force` - Skip confirmation prompt
 
+## Intent Management Commands
+
+### `taskwerk intents [subcommand]`
+
+Manage intent items - track and convert user requests extracted from natural language.
+
+**Usage:**
+```bash
+# List active intents (default action)
+taskwerk intents
+taskwerk intents list
+
+# Show all intents including stale ones
+taskwerk intents --all
+
+# Filter by status
+taskwerk intents --status new
+taskwerk intents --status acknowledged
+
+# Filter by type
+taskwerk intents --type action
+taskwerk intents --type question
+
+# Output as JSON
+taskwerk intents --format json
+```
+
+**Options:**
+- `-c, --context <id>` - Filter by context ID
+- `-s, --status <status>` - Filter by status (new, acknowledged, resolved, stale)
+- `-t, --type <type>` - Filter by type (action, question, reference)
+- `--limit <number>` - Limit number of results (default: 20)
+- `--all` - Show all intents including stale ones
+- `--format <format>` - Output format (table, json)
+
+### `taskwerk intents show <id>`
+
+Show detailed information about a specific intent.
+
+**Usage:**
+```bash
+# Show intent details
+taskwerk intents show INT-001
+
+# Show with metadata
+taskwerk intents show INT-001 --verbose
+```
+
+**Options:**
+- `-v, --verbose` - Show additional details including metadata
+
+### `taskwerk intents resolve <id>`
+
+Mark an intent as resolved without creating a task.
+
+**Usage:**
+```bash
+taskwerk intents resolve INT-001
+```
+
+### `taskwerk intents stale <id>`
+
+Mark an intent as stale (soft archive).
+
+**Usage:**
+```bash
+taskwerk intents stale INT-001
+```
+
+### `taskwerk intents convert <id>`
+
+Convert an intent to a task.
+
+**Usage:**
+```bash
+# Simple conversion
+taskwerk intents convert INT-001
+
+# Conversion with custom properties
+taskwerk intents convert INT-001 \
+  --name "Fix authentication bug" \
+  --priority high \
+  --assignee @developer
+```
+
+**Options:**
+- `-n, --name <name>` - Task name (defaults to intent description)
+- `-d, --description <desc>` - Task description
+- `-p, --priority <level>` - Task priority (low, medium, high)
+- `-a, --assignee <name>` - Assign task to user
+
+### `taskwerk intents stats`
+
+Show intent statistics.
+
+**Usage:**
+```bash
+# Overall statistics
+taskwerk intents stats
+
+# Stats for specific context
+taskwerk intents stats --context CHAT-001
+```
+
+**Options:**
+- `-c, --context <id>` - Show stats for specific context
+
 ## Other Commands
 
 ### `taskwerk init`

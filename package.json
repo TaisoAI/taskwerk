@@ -19,7 +19,8 @@
   "scripts": {
     "start": "node src/cli/index.js",
     "test": "npm run lint && vitest run test/ --reporter=verbose",
-    "test:coverage": "npm run lint && vitest run test/ --coverage --reporter=verbose",
+    "test:coverage": "node scripts/coverage-reporter.js",
+    "test:coverage:raw": "npm run lint && vitest run test/ --coverage --reporter=verbose",
     "test:watch": "vitest test/",
     "test:unit": "vitest run test/",
     "test:ai": "node test/ai/test-ai-integration.js",

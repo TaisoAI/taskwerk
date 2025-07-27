@@ -7,41 +7,46 @@ import { IntentTaskManager } from '../../intent-task-manager.js';
 export class UpdateIntentTool extends BaseTool {
   constructor(config = {}) {
     super({
-      name: 'update_intent',
+      ...config,
       description: 'Update an existing intent status or metadata',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          intent_id: {
-            type: 'string',
-            description: 'The ID of the intent to update',
-          },
-          status: {
-            type: 'string',
-            enum: ['new', 'acknowledged', 'resolved', 'archived'],
-            description: 'New status for the intent',
-          },
-          metadata: {
-            type: 'object',
-            description: 'Updated metadata for the intent',
-          },
-          description: {
-            type: 'string',
-            description: 'Updated description for the intent',
-          },
-          commitment_level: {
-            type: 'string',
-            enum: ['casual', 'moderate', 'strong'],
-            description: 'Updated commitment level',
-          },
-        },
-        required: ['intent_id'],
-      },
       permissions: ['modify_tasks'],
     });
 
+    // Override the name to use underscore format
+    this.name = 'update_intent';
     this.db = config.db;
     this.intentManager = new IntentTaskManager(this.db);
+  }
+
+  getParameters() {
+    return {
+      type: 'object',
+      properties: {
+        intent_id: {
+          type: 'string',
+          description: 'The ID of the intent to update',
+        },
+        status: {
+          type: 'string',
+          enum: ['new', 'acknowledged', 'resolved', 'stale'],
+          description: 'New status for the intent',
+        },
+        metadata: {
+          type: 'object',
+          description: 'Updated metadata for the intent',
+        },
+        description: {
+          type: 'string',
+          description: 'Updated description for the intent',
+        },
+        commitment_level: {
+          type: 'string',
+          enum: ['explicit', 'implied', 'casual'],
+          description: 'Updated commitment level',
+        },
+      },
+      required: ['intent_id'],
+    };
   }
 
   async execute(params) {

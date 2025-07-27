@@ -52,13 +52,17 @@ export class AddTaskTool extends BaseTool {
     };
   }
 
-  async execute(params) {
+  async execute(params, context = {}) {
+    // Determine source based on execution mode
+    const source = context.mode === 'agent' ? 'agent' : 'ask';
+
     const task = await this.api.createTask({
       name: params.name,
       priority: params.priority || 'medium',
       assignee: params.assignee,
       category: params.category,
       parent_id: params.parent_id,
+      source: source,
     });
 
     // Add tags if provided

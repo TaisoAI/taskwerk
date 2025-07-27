@@ -65,6 +65,81 @@ export class ToolExecutor {
    * @returns {Promise<Object[]>} Tool results
    */
   async executeTools(toolCalls, context = {}) {
+    // Enable batching by default, can be disabled via context
+    const useBatching = context.batching !== false;
+
+    if (!useBatching || toolCalls.length === 1) {
+      // Sequential execution for single tool or when batching is disabled
+      return this.executeToolsSequentially(toolCalls, context);
+    }
+
+    // Parallel execution for multiple tools
+    if (this.verbose || context.verbose) {
+      this.logger.info(`Executing ${toolCalls.length} tools in parallel`);
+    }
+
+    const toolPromises = toolCalls.map(async toolCall => {
+      const { id, function: func } = toolCall;
+      const { name, arguments: args } = func;
+
+      if (context.verbose) {
+        this.logger.info(`Starting tool: ${name}`);
+      }
+
+      try {
+        const params = typeof args === 'string' ? JSON.parse(args) : args;
+        const executionContext = {
+          mode: this.mode,
+          confirmPermission: this.confirmPermission,
+          workDir: this.workDir,
+          verbose: context.verbose,
+        };
+
+        const startTime = Date.now();
+        const result = await this.registry.execute(name, params, executionContext);
+        const duration = Date.now() - startTime;
+
+        if (context.verbose) {
+          this.logger.info(`Tool ${name} completed in ${duration}ms`);
+        }
+
+        return {
+          tool_call_id: id,
+          content: JSON.stringify(result),
+        };
+      } catch (error) {
+        this.logger.error(`Tool ${name} failed:`, error);
+        return {
+          tool_call_id: id,
+          content: JSON.stringify({
+            success: false,
+            error: error.message,
+          }),
+        };
+      }
+    });
+
+    // Wait for all tools to complete
+    const results = await Promise.all(toolPromises);
+
+    if (this.verbose || context.verbose) {
+      const successful = results.filter(r => {
+        const content = JSON.parse(r.content);
+        return content.success;
+      }).length;
+      this.logger.info(`Batch execution complete: ${successful}/${toolCalls.length} successful`);
+    }
+
+    return results;
+  }
+
+  /**
+   * Execute tool calls sequentially (fallback method)
+   * @param {Object[]} toolCalls - Tool calls from LLM
+   * @param {Object} context - Execution context
+   * @returns {Promise<Object[]>} Tool results
+   */
+  async executeToolsSequentially(toolCalls, context = {}) {
     const results = [];
 
     for (const toolCall of toolCalls) {

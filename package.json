@@ -1,6 +1,6 @@
 {
   "name": "taskwerk",
-  "version": "0.7.14-dev1",
+  "version": "0.7.15-dev1",
   "author": "manu chatterjee <deftio@deftio.com>",
   "description": "A task management CLI for developers and AI agents working together",
   "repository": {
@@ -22,6 +22,7 @@
     "test:coverage": "npm run lint && vitest run test/ --coverage --reporter=verbose",
     "test:watch": "vitest test/",
     "test:unit": "vitest run test/",
+    "test:ai": "node test/ai/test-ai-integration.js",
     "lint": "eslint src/ test/",
     "lint:fix": "eslint src/ test/ --fix",
     "format": "prettier --write src/ test/",

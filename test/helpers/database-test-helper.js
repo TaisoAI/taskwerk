@@ -3,8 +3,9 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import Database from 'better-sqlite3';
 import { applySchema } from '../../src/db/schema.js';
+import { MigrationRunner } from '../../src/db/migrations.js';
 
-// Test-specific database class that doesn't run migrations
+// Test-specific database class
 class TestDatabase {
   constructor(dbPath) {
     this.dbPath = dbPath;
@@ -23,6 +24,11 @@ class TestDatabase {
 
     // Apply schema but skip migrations for tests
     applySchema(this.db);
+
+    // Run migrations to ensure all columns exist
+    const runner = new MigrationRunner(this.db);
+    runner.runPendingMigrations();
+
     return this.db;
   }
 
@@ -68,9 +74,9 @@ export function createTestDatabase() {
   const database = new TestDatabase(dbPath);
   const db = database.connect();
 
-  // Note: We don't run migrations in tests because applySchema()
-  // already creates all necessary tables. The migration system
-  // is tested separately in migration-specific tests.
+  // Run migrations to add new columns like source, context_id, etc.
+  const migrationRunner = new MigrationRunner(db);
+  migrationRunner.runPendingMigrations();
 
   return {
     database,

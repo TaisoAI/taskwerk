@@ -413,6 +413,7 @@ async function importTasks(api, tasks, options) {
         const createdTask = await api.createTask({
           ...task,
           created_by: 'import',
+          source: 'import',
         });
 
         // Add tags if any

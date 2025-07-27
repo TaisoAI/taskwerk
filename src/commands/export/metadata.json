@@ -1,0 +1,118 @@
+{
+  "name": "export",
+  "description": "Export tasks to various formats for backup, sharing, or integration",
+  "category": "export",
+  "aiContext": {
+    "purpose": "Export tasks from Taskwerk to different file formats for backup, sharing, or processing with other tools",
+    "capabilities": [
+      "Export tasks to Markdown, JSON, or CSV formats",
+      "Filter exports by status, assignee, or specific task IDs",
+      "Include or exclude completed/cancelled tasks",
+      "Export with subtasks and metadata",
+      "Output to file or stdout for piping",
+      "Perfect for AI/LLM workflows"
+    ],
+    "relatedCommands": ["import", "task", "search"],
+    "commonUseCases": [
+      "Creating backups of your tasks",
+      "Sharing task lists with team members",
+      "Exporting tasks for AI/LLM processing",
+      "Generating reports in different formats",
+      "Migrating tasks between projects"
+    ]
+  },
+  "parameters": {
+    "format": {
+      "type": "enum",
+      "values": ["markdown", "json", "csv"],
+      "default": "markdown",
+      "flag": "--format",
+      "alias": "-f",
+      "aiHint": "Output format - markdown is best for LLMs, json for programs, csv for spreadsheets"
+    },
+    "output": {
+      "type": "string",
+      "flag": "--output",
+      "alias": "-o",
+      "aiHint": "Output file path (auto-generated as tasks-export-YYYY-MM-DD.{ext} if not specified)"
+    },
+    "status": {
+      "type": "enum",
+      "values": ["todo", "in-progress", "done", "cancelled", "blocked"],
+      "flag": "--status",
+      "alias": "-s",
+      "aiHint": "Filter tasks by status"
+    },
+    "assignee": {
+      "type": "string",
+      "flag": "--assignee",
+      "alias": "-a",
+      "aiHint": "Filter tasks by assignee (e.g., @john, @ai-agent)"
+    },
+    "tasks": {
+      "type": "array",
+      "flag": "--tasks",
+      "alias": "-t",
+      "aiHint": "Export specific tasks by ID (e.g., 1 2 3 or TASK-001 TASK-002)"
+    },
+    "all": {
+      "type": "boolean",
+      "flag": "--all",
+      "default": false,
+      "aiHint": "Include completed and cancelled tasks (default excludes them)"
+    },
+    "withSubtasks": {
+      "type": "boolean",
+      "flag": "--with-subtasks",
+      "default": false,
+      "aiHint": "Include subtasks when exporting parent tasks"
+    },
+    "withMetadata": {
+      "type": "boolean",
+      "flag": "--with-metadata",
+      "default": false,
+      "aiHint": "Include YAML frontmatter metadata in markdown exports"
+    },
+    "stdout": {
+      "type": "boolean",
+      "flag": "--stdout",
+      "default": false,
+      "aiHint": "Output to stdout instead of file (useful for piping)"
+    }
+  },
+  "examples": [
+    "export",
+    "export -o mytasks.md",
+    "export --stdout",
+    "export --all",
+    "export -t 1 2 3",
+    "export -t TASK-001 TASK-002",
+    "export -t 1 --with-subtasks",
+    "export -s todo",
+    "export -s in-progress -a @john",
+    "export -a @ai-agent",
+    "export -f json",
+    "export -f csv",
+    "export -f markdown --with-metadata",
+    "export -t 1 2 3 --stdout | pbcopy",
+    "export -a @ai-agent -o ai-tasks.md",
+    "export -s todo --stdout | llm"
+  ],
+  "integrations": [
+    {
+      "tool": "clipboard",
+      "example": "export --stdout | pbcopy",
+      "description": "Copy tasks to clipboard"
+    },
+    {
+      "tool": "llm",
+      "example": "export -s todo --stdout | llm 'prioritize these tasks'",
+      "description": "Send tasks to LLM for analysis"
+    },
+    {
+      "tool": "jq",
+      "example": "export -f json | jq '.[] | select(.priority==\"high\")'",
+      "description": "Filter JSON output with jq"
+    }
+  ]
+}

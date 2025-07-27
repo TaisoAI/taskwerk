@@ -6,6 +6,12 @@ import { createTestDatabase } from '../helpers/database-test-helper.js';
 
 // Test-specific MigrationRunner that ignores embedded migrations
 class TestMigrationRunner extends MigrationRunner {
+  constructor(db, testMigrationsPath) {
+    super(db);
+    // Use a test-specific migrations path instead of the default
+    this.migrationsPath = testMigrationsPath;
+  }
+
   getMigrationFiles() {
     // Override to use only filesystem-based migrations for tests
     if (!existsSync(this.migrationsPath)) {
@@ -34,26 +40,21 @@ describe('MigrationRunner', () => {
   let testDb;
   let runner;
   let migrationsDir;
+  let tempDir;
 
   beforeEach(() => {
     testDb = createTestDatabase();
-    runner = new TestMigrationRunner(testDb.db);
-    migrationsDir = runner.migrationsPath;
+    // Create a unique temp directory for test migrations
+    tempDir = join(testDb.tempDir, 'migrations');
+    mkdirSync(tempDir, { recursive: true });
 
-    try {
-      mkdirSync(migrationsDir, { recursive: true });
-    } catch (e) {
-      // Ignore if directory already exists
-    }
+    runner = new TestMigrationRunner(testDb.db, tempDir);
+    migrationsDir = runner.migrationsPath;
   });
 
   afterEach(() => {
     testDb?.cleanup();
-    try {
-      rmSync(migrationsDir, { recursive: true, force: true });
-    } catch (e) {
-      // Ignore cleanup errors
-    }
+    // No need to clean up migrationsDir - it's inside tempDir which is cleaned up by testDb.cleanup()
   });
 
   describe('createMigrationsTable', () => {
@@ -81,12 +82,16 @@ describe('MigrationRunner', () => {
   describe('getAppliedMigrations', () => {
     it('should return empty set for no migrations', () => {
       runner.createMigrationsTable();
+      // Clear any pre-existing migrations from test database setup
+      testDb.db.prepare('DELETE FROM migrations').run();
       const applied = runner.getAppliedMigrations();
       expect(applied.size).toBe(0);
     });
 
     it('should return applied migrations', () => {
       runner.createMigrationsTable();
+      // Clear any pre-existing migrations from test database setup
+      testDb.db.prepare('DELETE FROM migrations').run();
       testDb.db.prepare('INSERT INTO migrations (filename) VALUES (?)').run('001_test.sql');
       testDb.db.prepare('INSERT INTO migrations (filename) VALUES (?)').run('002_test.sql');
 
@@ -242,6 +247,8 @@ describe('MigrationRunner', () => {
       writeFileSync(join(migrationsDir, '003_third.sql'), '-- test');
 
       runner.createMigrationsTable();
+      // Clear any pre-existing migrations from test database setup
+      testDb.db.prepare('DELETE FROM migrations').run();
       testDb.db.prepare('INSERT INTO migrations (filename) VALUES (?)').run('001_first.sql');
 
       const status = runner.getMigrationStatus();

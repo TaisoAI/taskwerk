@@ -12,6 +12,7 @@ import { TaskwerkDatabase } from '../db/database.js';
 import { displayActiveContext } from './context-display.js';
 import { CommandRegistry } from '../ai/command-registry.js';
 import { IntentExtractor } from '../ai/intent-extractor.js';
+import { IntentLoop } from '../ai/intent-loop.js';
 import chalk from 'chalk';
 
 export function askCommand() {
@@ -29,6 +30,7 @@ export function askCommand() {
     .option('--no-tools', 'Disable tool usage')
     .option('--verbose', 'Show detailed execution info')
     .option('--quiet', 'Hide context display')
+    .option('--interactive', 'Enable interactive mode with follow-up questions')
     .addHelpText(
       'after',
       `
@@ -129,8 +131,47 @@ The AI assistant has read-only access and can help with:
         await commandRegistry.loadCommands();
 
         // Extract intent from question
-        const intentExtractor = new IntentExtractor();
-        const intent = await intentExtractor.extractIntent(question);
+        const intentExtractor = new IntentExtractor(commandRegistry);
+        let intent = await intentExtractor.extractIntent(question);
+
+        // Use intent loop for interactive clarification if enabled
+        if (options.interactive) {
+          const intentLoop = new IntentLoop({
+            interactive: true,
+            context: { conversationId: context.id },
+          });
+
+          const loopResult = await intentLoop.processIntent(intent, {
+            llmManager,
+            toolExecutor,
+            contextManager,
+            contextId: context.id,
+            commandRegistry,
+            intentExtractor,
+          });
+
+          if (!loopResult.completed) {
+            console.log(chalk.yellow('\nConversation cancelled.'));
+            return;
+          }
+
+          intent = loopResult.finalIntent;
+
+          // If user selected a specific command, show help for it
+          if (intent.selectedCommand) {
+            const help = commandRegistry.generateAIHelp(intent.selectedCommand);
+            console.log(chalk.cyan('\n' + help));
+
+            // Save this interaction
+            await contextManager.addTurn(context.id, 'user', question);
+            await contextManager.addTurn(
+              context.id,
+              'assistant',
+              `Provided help for ${intent.selectedCommand} command:\n\n${help}`
+            );
+            return;
+          }
+        }
 
         // Find relevant commands for the intent
         const relevantCommands = commandRegistry.findCommandsForIntent(intent);

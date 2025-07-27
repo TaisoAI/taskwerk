@@ -80,6 +80,7 @@ export class TaskwerkAPI {
       category: taskData.category || null,
       metadata: taskData.metadata ? JSON.stringify(taskData.metadata) : '{}',
       context: taskData.context ? JSON.stringify(taskData.context) : '{}',
+      source: taskData.source || 'cli',
     };
 
     try {
@@ -88,9 +89,9 @@ export class TaskwerkAPI {
           id, name, description, status, priority, assignee,
           created_by, updated_by, estimate, actual, estimated, actual_time,
           progress, parent_id, branch_name, due_date, content, category,
-          metadata, context
+          metadata, context, source
         ) VALUES (
-          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
         )
       `);
 
@@ -114,7 +115,8 @@ export class TaskwerkAPI {
         task.content,
         task.category,
         task.metadata,
-        task.context
+        task.context,
+        task.source
       );
 
       if (result.changes === 0) {

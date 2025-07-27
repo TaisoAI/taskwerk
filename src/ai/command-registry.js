@@ -152,6 +152,21 @@ export class CommandRegistry {
   scoreCommandForIntent(metadata, intent) {
     let score = 0;
 
+    // Check if command name matches key verbs in the query
+    const queryLower = intent.original.toLowerCase();
+    const commandName = metadata.name.toLowerCase();
+
+    // Direct command name match in query
+    if (queryLower.includes(commandName)) {
+      // Check if it's a verb at the beginning (stronger signal)
+      const words = queryLower.split(/\s+/);
+      if (words[0] === commandName || words[1] === commandName) {
+        score += 30; // Higher score for verb position
+      } else {
+        score += 15; // Lower score for non-verb position
+      }
+    }
+
     // Check action match
     if (intent.action && metadata.aiContext?.purpose) {
       const purpose = metadata.aiContext.purpose.toLowerCase();

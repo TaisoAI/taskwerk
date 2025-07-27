@@ -173,9 +173,54 @@ The system consists of:
    - Analyzes user queries
    - Provides contextual suggestions
 
+## Tool Batching
+
+The AI system includes an advanced performance optimization called **tool batching** that executes multiple tool calls in parallel when possible.
+
+### How It Works
+
+When the AI needs to perform multiple operations (like reading several files or checking multiple tasks), it can execute these operations simultaneously rather than sequentially:
+
+```bash
+# Example: AI needs to read 3 files and list tasks
+# Sequential execution would take: 50ms + 50ms + 50ms + 100ms = 250ms
+# Parallel execution takes: max(50ms, 50ms, 50ms, 100ms) = 100ms
+```
+
+### Benefits
+
+1. **Faster Responses**: Multiple operations complete in the time of the slowest operation
+2. **Better UX**: Users get results quicker, especially for complex queries
+3. **Resource Efficient**: Better utilization of system resources
+
+### Technical Implementation
+
+The ToolExecutor automatically batches tool calls:
+
+```javascript
+// Tools are executed in parallel by default
+const results = await Promise.all(toolCalls.map(tool => execute(tool)));
+
+// Falls back to sequential for:
+// - Single tool calls
+// - When batching is explicitly disabled
+// - Operations that require specific ordering
+```
+
+### Monitoring
+
+In verbose mode, you can see batching in action:
+
+```bash
+twrk ask --verbose "analyze all my task files"
+# Output: Executing 4 tools in parallel
+# Output: Batch execution complete: 4/4 successful
+```
+
 ## Future Enhancements
 
 - Learning from usage patterns
 - Command recommendation based on history
 - Multi-language support
 - Plugin metadata support
+- Intelligent tool dependency analysis for optimal batching

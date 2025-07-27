@@ -39,6 +39,7 @@ describe('CommandRegistry', () => {
 
     it('should find task commands for task-related intents', () => {
       const intent = {
+        original: 'create a new task',
         action: 'create',
         target: 'task',
         filters: {},
@@ -52,6 +53,7 @@ describe('CommandRegistry', () => {
 
     it('should find search command for search intents', () => {
       const intent = {
+        original: 'show me high priority tasks',
         action: 'read',
         target: 'task',
         filters: { priority: 'high' },

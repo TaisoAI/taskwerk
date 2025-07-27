@@ -4,8 +4,9 @@ import { Logger } from '../logging/logger.js';
  * Extracts intent from user input to help AI understand what the user wants
  */
 export class IntentExtractor {
-  constructor() {
+  constructor(commandRegistry) {
     this.logger = new Logger('intent-extractor');
+    this.commandRegistry = commandRegistry;
 
     // Action patterns
     this.actionPatterns = [
@@ -99,6 +100,10 @@ export class IntentExtractor {
       modifiers: [],
       entities: {},
       confidence: 0,
+      command: null,
+      subcommand: null,
+      parameters: {},
+      suggestedCommands: [],
     };
 
     // Extract action
@@ -153,6 +158,11 @@ export class IntentExtractor {
 
     // Cap confidence at 1.0
     intent.confidence = Math.min(intent.confidence, 1.0);
+
+    // Map intent to commands if registry is available
+    if (this.commandRegistry) {
+      this.mapIntentToCommands(intent);
+    }
 
     this.logger.debug('Extracted intent', {
       input: input.substring(0, 50) + '...',
@@ -257,6 +267,95 @@ export class IntentExtractor {
       'How many tasks are overdue?',
       "Show me today's completed tasks",
     ];
+  }
+
+  /**
+   * Map intent to specific commands using the registry
+   */
+  mapIntentToCommands(intent) {
+    if (!this.commandRegistry) {
+      return;
+    }
+
+    // Find matching commands
+    const matches = this.commandRegistry.findCommandsForIntent(intent);
+
+    if (matches.length > 0) {
+      const bestMatch = matches[0];
+      intent.command = bestMatch.command;
+
+      // Find best subcommand if available
+      if (bestMatch.subcommands && bestMatch.subcommands.length > 0) {
+        intent.subcommand = bestMatch.subcommands[0].name;
+      }
+
+      // Map extracted entities to command parameters
+      this.mapEntitiesToParameters(intent, bestMatch);
+
+      // Add suggested commands
+      intent.suggestedCommands = matches.slice(0, 3).map(m => ({
+        command: m.command,
+        confidence: m.score / 50, // Normalize score to 0-1
+      }));
+    }
+  }
+
+  /**
+   * Map extracted entities to command parameters
+   */
+  mapEntitiesToParameters(intent) {
+    // const metadata = commandMatch.metadata;
+
+    // Map common patterns
+    if (intent.entities.quoted && intent.entities.quoted.length > 0) {
+      // First quoted string is often the title/name
+      intent.parameters.title = intent.entities.quoted[0];
+      intent.parameters.name = intent.entities.quoted[0];
+    }
+
+    // Map filters to parameters
+    if (intent.filters.priority) {
+      intent.parameters.priority = intent.filters.priority;
+    }
+    if (intent.filters.status) {
+      intent.parameters.status = intent.filters.status;
+    }
+    if (intent.filters.assignee) {
+      intent.parameters.assignee = intent.filters.assignee;
+    }
+    if (intent.filters.tags) {
+      intent.parameters.tags = intent.filters.tags;
+    }
+
+    // Map task IDs
+    if (intent.entities.taskIds && intent.entities.taskIds.length > 0) {
+      intent.parameters.id = intent.entities.taskIds[0];
+      intent.parameters.tasks = intent.entities.taskIds;
+    }
+
+    // Extract format from keywords
+    if (/\b(json|JSON)\b/.test(intent.original)) {
+      intent.parameters.format = 'json';
+    } else if (/\b(csv|CSV)\b/.test(intent.original)) {
+      intent.parameters.format = 'csv';
+    } else if (/\b(markdown|md)\b/.test(intent.original)) {
+      intent.parameters.format = 'markdown';
+    }
+
+    // Extract file names
+    const filePattern = /\b([\w-]+\.(json|csv|md|txt))\b/i;
+    const fileMatch = intent.original.match(filePattern);
+    if (fileMatch) {
+      intent.parameters.file = fileMatch[1];
+      intent.parameters.output = fileMatch[1];
+    }
+
+    // Extract prefix patterns
+    const prefixPattern = /\bprefix\s+([\w-]+)\b/i;
+    const prefixMatch = intent.original.match(prefixPattern);
+    if (prefixMatch) {
+      intent.parameters.prefix = prefixMatch[1];
+    }
   }
 
   /**

@@ -868,4 +868,49 @@ export class TaskwerkAPI {
 
     return dependencies;
   }
+
+  /**
+   * Add a dependency to a task
+   * @param {string} taskId - Task ID
+   * @param {string} dependsOnId - ID of task this depends on
+   * @param {string} user - User who added the dependency
+   */
+  async addTaskDependency(taskId, dependsOnId, user = 'system') {
+    const db = this.getDatabase();
+
+    // Verify both tasks exist
+    this.getTask(taskId);
+    this.getTask(dependsOnId);
+
+    // Check for circular dependency
+    if (taskId === dependsOnId) {
+      throw new ValidationError('Task cannot depend on itself');
+    }
+
+    try {
+      const stmt = db.prepare(`
+        INSERT INTO task_dependencies (task_id, depends_on_id) 
+        VALUES (?, ?)
+      `);
+
+      stmt.run(taskId, dependsOnId);
+
+      this.logger.info(`Added dependency: ${taskId} depends on ${dependsOnId}`);
+      await this.addTimelineEvent(
+        taskId,
+        'dependency_added',
+        user,
+        `Added dependency on ${dependsOnId}`
+      );
+
+      return true;
+    } catch (error) {
+      if (error.message.includes('UNIQUE constraint failed')) {
+        // Dependency already exists, that's ok
+        return true;
+      }
+      this.logger.error(`Failed to add dependency: ${error.message}`);
+      throw error;
+    }
+  }
 }

@@ -10,13 +10,17 @@ describe('CreateIntentTool', () => {
 
   beforeEach(() => {
     testDb = createTestDatabase();
-    
+
     // Create a test context (no projects table needed)
-    testDb.db.prepare(`
+    testDb.db
+      .prepare(
+        `
       INSERT INTO chat_contexts (id, project_id, name, type, created_at) 
       VALUES (?, ?, ?, ?, ?)
-    `).run(testContextId, testProjectId, 'Test Context', 'agent', new Date().toISOString());
-    
+    `
+      )
+      .run(testContextId, testProjectId, 'Test Context', 'agent', new Date().toISOString());
+
     tool = new CreateIntentTool({ db: testDb.db });
   });
 
@@ -35,7 +39,7 @@ describe('CreateIntentTool', () => {
       const schema = tool.getParameters();
       expect(schema.type).toBe('object');
       expect(schema.required).toEqual(['context_id', 'description', 'type']);
-      
+
       // Check property definitions
       expect(schema.properties.context_id.type).toBe('string');
       expect(schema.properties.description.type).toBe('string');
@@ -54,7 +58,7 @@ describe('CreateIntentTool', () => {
       };
 
       const result = await tool.execute(params);
-      
+
       if (!result.success) {
         console.error('Create intent failed:', result.error);
       }
@@ -104,9 +108,11 @@ describe('CreateIntentTool', () => {
 
       expect(result.success).toBe(true);
       expect(result.result.type).toBe('question');
-      
+
       // Verify the intent was stored with metadata
-      const storedIntent = testDb.db.prepare('SELECT * FROM intent_items WHERE id = ?').get(result.result.id);
+      const storedIntent = testDb.db
+        .prepare('SELECT * FROM intent_items WHERE id = ?')
+        .get(result.result.id);
       const metadata = JSON.parse(storedIntent.metadata);
       expect(metadata.confidence).toBe(0.85);
       expect(metadata.action).toBe('list');
@@ -116,7 +122,7 @@ describe('CreateIntentTool', () => {
 
     it('should create different types of intents', async () => {
       const types = ['action', 'question', 'reference'];
-      
+
       for (const type of types) {
         const params = {
           context_id: testContextId,
@@ -125,7 +131,7 @@ describe('CreateIntentTool', () => {
         };
 
         const result = await tool.execute(params);
-        
+
         expect(result.success).toBe(true);
         expect(result.result.type).toBe(type);
       }
@@ -191,19 +197,21 @@ describe('CreateIntentTool', () => {
       };
 
       const result = await tool.execute(params);
-      
+
       expect(result.success).toBe(true);
 
       // Verify database storage
-      const storedIntent = testDb.db.prepare('SELECT * FROM intent_items WHERE id = ?').get(result.result.id);
-      
+      const storedIntent = testDb.db
+        .prepare('SELECT * FROM intent_items WHERE id = ?')
+        .get(result.result.id);
+
       expect(storedIntent).toBeDefined();
       expect(storedIntent.context_id).toBe(testContextId);
       expect(storedIntent.description).toBe('Database storage test');
       expect(storedIntent.type).toBe('action');
       expect(storedIntent.commitment_level).toBe('explicit');
       expect(storedIntent.status).toBe('new');
-      
+
       const metadata = JSON.parse(storedIntent.metadata);
       expect(metadata.confidence).toBe(0.95);
       expect(metadata.source).toBe('test');
@@ -211,7 +219,7 @@ describe('CreateIntentTool', () => {
 
     it('should generate unique IDs for intents', async () => {
       const ids = new Set();
-      
+
       for (let i = 0; i < 5; i++) {
         const params = {
           context_id: testContextId,
@@ -220,12 +228,12 @@ describe('CreateIntentTool', () => {
         };
 
         const result = await tool.execute(params);
-        
+
         expect(result.success).toBe(true);
         expect(ids.has(result.result.id)).toBe(false);
         ids.add(result.result.id);
       }
-      
+
       expect(ids.size).toBe(5);
     });
   });
@@ -244,7 +252,7 @@ describe('CreateIntentTool', () => {
 
       // Verify we can retrieve the intent using manager methods
       const intents = await tool.intentManager.getIntents({ id: result.result.id });
-      
+
       expect(intents).toHaveLength(1);
       expect(intents[0].description).toBe('Manager integration test');
     });

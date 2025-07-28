@@ -57,7 +57,7 @@ export class ListIntentsTool extends BaseTool {
       if (!params.context_id) {
         throw new Error('context_id is required');
       }
-      
+
       // Build filter options
       const filters = {
         context_id: params.context_id,

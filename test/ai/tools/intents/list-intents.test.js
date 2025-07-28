@@ -12,13 +12,23 @@ describe('ListIntentsTool', () => {
 
   beforeEach(() => {
     testDb = createTestDatabase();
-    
+
     // Create a test context
-    testDb.db.prepare(`
+    testDb.db
+      .prepare(
+        `
       INSERT INTO chat_contexts (id, project_id, name, type, created_at) 
       VALUES (?, ?, ?, ?, ?)
-    `).run(testContextId, testProjectId, 'Test Context for List', 'agent', new Date().toISOString());
-    
+    `
+      )
+      .run(
+        testContextId,
+        testProjectId,
+        'Test Context for List',
+        'agent',
+        new Date().toISOString()
+      );
+
     listTool = new ListIntentsTool({ db: testDb.db });
     createTool = new CreateIntentTool({ db: testDb.db });
   });
@@ -38,7 +48,7 @@ describe('ListIntentsTool', () => {
       const schema = listTool.getParameters();
       expect(schema.type).toBe('object');
       expect(schema.required).toEqual(['context_id']);
-      
+
       // Check property definitions
       expect(schema.properties.context_id.type).toBe('string');
       expect(schema.properties.status.enum).toEqual(['new', 'acknowledged', 'resolved', 'stale']);
@@ -56,13 +66,13 @@ describe('ListIntentsTool', () => {
         description: 'First intent',
         type: 'action',
       });
-      
+
       await createTool.execute({
         context_id: testContextId,
         description: 'Second intent',
         type: 'question',
       });
-      
+
       await createTool.execute({
         context_id: testContextId,
         description: 'Third intent',
@@ -71,11 +81,21 @@ describe('ListIntentsTool', () => {
 
       // Create a different context first
       const differentContextId = 'CHAT-999';
-      testDb.db.prepare(`
+      testDb.db
+        .prepare(
+          `
         INSERT INTO chat_contexts (id, project_id, name, type, created_at) 
         VALUES (?, ?, ?, ?, ?)
-      `).run(differentContextId, testProjectId, 'Different Context', 'agent', new Date().toISOString());
-      
+      `
+        )
+        .run(
+          differentContextId,
+          testProjectId,
+          'Different Context',
+          'agent',
+          new Date().toISOString()
+        );
+
       // Create intent for different context
       await createTool.execute({
         context_id: differentContextId,
@@ -92,7 +112,7 @@ describe('ListIntentsTool', () => {
       expect(result.success).toBe(true);
       expect(result.result.count).toBe(3);
       expect(result.result.intents).toHaveLength(3);
-      
+
       // Verify all intents belong to the correct context
       result.result.intents.forEach(intent => {
         expect(intent.context_id).toBe(testContextId);
@@ -106,7 +126,9 @@ describe('ListIntentsTool', () => {
 
       expect(result.success).toBe(true);
       expect(result.result.intents.every(i => i.context_id === testContextId)).toBe(true);
-      expect(result.result.intents.some(i => i.description === 'Different context intent')).toBe(false);
+      expect(result.result.intents.some(i => i.description === 'Different context intent')).toBe(
+        false
+      );
     });
 
     it('should return empty list for non-existent context', async () => {
@@ -128,19 +150,19 @@ describe('ListIntentsTool', () => {
         description: 'Action intent 1',
         type: 'action',
       });
-      
+
       await createTool.execute({
         context_id: testContextId,
         description: 'Action intent 2',
         type: 'action',
       });
-      
+
       await createTool.execute({
         context_id: testContextId,
         description: 'Question intent',
         type: 'question',
       });
-      
+
       await createTool.execute({
         context_id: testContextId,
         description: 'Reference intent',
@@ -150,7 +172,7 @@ describe('ListIntentsTool', () => {
       // Update one intent to resolved status
       const intents = await listTool.intentManager.getIntents({ context_id: testContextId });
       await listTool.intentManager.updateIntentStatus(intents[0].id, 'resolved');
-      
+
       // Archive one intent
       await listTool.intentManager.updateIntentStatus(intents[1].id, 'stale');
     });
@@ -214,11 +236,11 @@ describe('ListIntentsTool', () => {
       });
 
       expect(result.success).toBe(true);
-      expect(result.result.intents.every(i => 
-        i.type === 'action' && 
-        i.status === 'new' &&
-        i.context_id === testContextId
-      )).toBe(true);
+      expect(
+        result.result.intents.every(
+          i => i.type === 'action' && i.status === 'new' && i.context_id === testContextId
+        )
+      ).toBe(true);
     });
   });
 
@@ -243,7 +265,7 @@ describe('ListIntentsTool', () => {
 
       expect(result.success).toBe(true);
       expect(result.result.intents).toHaveLength(1);
-      
+
       const intent = result.result.intents[0];
       expect(intent).toHaveProperty('id');
       expect(intent).toHaveProperty('context_id');

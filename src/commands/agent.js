@@ -15,6 +15,7 @@ import { CommandRegistry } from '../ai/command-registry.js';
 import { CreateIntentTool } from '../ai/tools/intents/create-intent.js';
 import { ListIntentsTool } from '../ai/tools/intents/list-intents.js';
 import { UpdateIntentTool } from '../ai/tools/intents/update-intent.js';
+import { ConvertIntentToTaskTool } from '../ai/tools/intents/convert-to-task.js';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 
@@ -202,6 +203,10 @@ Safety:
         toolExecutor.registry.register('create_intent', new CreateIntentTool(intentToolConfig));
         toolExecutor.registry.register('list_intents', new ListIntentsTool(intentToolConfig));
         toolExecutor.registry.register('update_intent', new UpdateIntentTool(intentToolConfig));
+        toolExecutor.registry.register(
+          'convert_intent_to_task',
+          new ConvertIntentToTaskTool(intentToolConfig)
+        );
 
         // Build additional context
         let additionalContext = '';
@@ -272,10 +277,11 @@ ${commandReference}
 ${toolReference}
 
 Intent Management:
-- You can create, list, and update intents to track user goals
-- Intents help capture informal user requests before they become formal tasks
-- Use intents to understand user context and provide better assistance
 - The intent processor has already extracted intents from the user's input
+- Action intents should be converted to rich tasks using convert_intent_to_task
+- Question intents provide context but don't need tasks
+- Always create comprehensive tasks with descriptions, criteria, and estimates
+- Link tasks to their source intents for traceability
 
 Core principles:
 1. Think like a productivity expert and project manager
@@ -298,7 +304,13 @@ Guidelines for execution:
 - After making changes, verify results and suggest next steps
 - Be careful with file operations - check before overwriting
 - Think systematically about task organization and project structure
-- Consider the extracted intents when planning your approach
+
+Task Creation from Intents:
+1. Review extracted intents at the start of your response
+2. For each action intent, use convert_intent_to_task to create a rich task
+3. The tool will automatically enrich tasks with context and details
+4. If uncertain about task details, create it anyway - users can update later
+5. Always link tasks to their source intents for traceability
 
 Remember: You are not just executing commands, you are helping build better productivity systems and workflows.
 

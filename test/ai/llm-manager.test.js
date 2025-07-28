@@ -27,14 +27,14 @@ describe('LLMManager', () => {
     // Create fresh ConfigManager in isolated environment
     // This ensures tests don't pick up user's actual config
     configManager = new ConfigManager(path.join(taskwerkDir, 'config.json'));
-    
+
     // Initialize with empty provider configs to ensure clean state
     configManager.config = {
       ai: {
-        providers: {}
-      }
+        providers: {},
+      },
     };
-    
+
     llmManager = new LLMManager(configManager);
   });
 
@@ -49,36 +49,36 @@ describe('LLMManager', () => {
   describe('Provider Management', () => {
     it('should list available providers', () => {
       const providers = llmManager.listProviders();
-      
+
       // Should list all 6 providers
       expect(providers).toHaveLength(6);
-      
+
       // Find specific providers
       const anthropic = providers.find(p => p.name === 'anthropic');
       const openai = providers.find(p => p.name === 'openai');
       const ollama = providers.find(p => p.name === 'ollama');
       const lmstudio = providers.find(p => p.name === 'lmstudio');
-      
+
       // Anthropic and OpenAI should not be configured (no API keys)
       expect(anthropic).toEqual({
         name: 'anthropic',
         configured: false,
         enabled: true,
       });
-      
+
       expect(openai).toEqual({
         name: 'openai',
         configured: false,
         enabled: true,
       });
-      
+
       // Ollama and LMStudio are always configured (no API keys needed)
       expect(ollama).toEqual({
         name: 'ollama',
         configured: true,
         enabled: true,
       });
-      
+
       expect(lmstudio).toEqual({
         name: 'lmstudio',
         configured: true,
@@ -144,7 +144,7 @@ describe('LLMManager', () => {
       // Ollama and LMStudio should be in the map (always configured)
       expect(models.has('ollama')).toBe(true);
       expect(models.has('lmstudio')).toBe(true);
-      
+
       // Unconfigured providers should not be in the map
       expect(models.has('grok')).toBe(false);
       expect(models.has('mistral')).toBe(false);

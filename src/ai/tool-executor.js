@@ -30,7 +30,7 @@ export class ToolExecutor {
 
     // Taskwerk tools
     this.registry.register('list_tasks', new ListTasksTool(toolConfig));
-    this.registry.register('add_task', new AddTaskTool(toolConfig));
+    this.registry.register('add_task', new AddTaskTool(toolConfig)); // Always use rich task creation
     this.registry.register('update_task', new UpdateTaskTool(toolConfig));
 
     // File system tools

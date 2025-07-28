@@ -13,13 +13,23 @@ describe('UpdateIntentTool', () => {
 
   beforeEach(async () => {
     testDb = createTestDatabase();
-    
+
     // Create a test context
-    testDb.db.prepare(`
+    testDb.db
+      .prepare(
+        `
       INSERT INTO chat_contexts (id, project_id, name, type, created_at) 
       VALUES (?, ?, ?, ?, ?)
-    `).run(testContextId, testProjectId, 'Test Context for Update', 'agent', new Date().toISOString());
-    
+    `
+      )
+      .run(
+        testContextId,
+        testProjectId,
+        'Test Context for Update',
+        'agent',
+        new Date().toISOString()
+      );
+
     updateTool = new UpdateIntentTool({ db: testDb.db });
     createTool = new CreateIntentTool({ db: testDb.db });
 
@@ -34,7 +44,7 @@ describe('UpdateIntentTool', () => {
         confidence: 0.5,
       },
     });
-    
+
     testIntentId = createResult.result.id;
   });
 
@@ -53,7 +63,7 @@ describe('UpdateIntentTool', () => {
       const schema = updateTool.getParameters();
       expect(schema.type).toBe('object');
       expect(schema.required).toEqual(['intent_id']);
-      
+
       // Check property definitions
       expect(schema.properties.intent_id.type).toBe('string');
       expect(schema.properties.status.enum).toEqual(['new', 'acknowledged', 'resolved', 'stale']);
@@ -77,7 +87,7 @@ describe('UpdateIntentTool', () => {
 
     it('should update status through lifecycle', async () => {
       const statuses = ['acknowledged', 'resolved', 'stale'];
-      
+
       for (const status of statuses) {
         const result = await updateTool.execute({
           intent_id: testIntentId,
@@ -86,9 +96,11 @@ describe('UpdateIntentTool', () => {
 
         expect(result.success).toBe(true);
         expect(result.result.status).toBe(status);
-        
+
         // Verify in database
-        const stored = testDb.db.prepare('SELECT status FROM intent_items WHERE id = ?').get(testIntentId);
+        const stored = testDb.db
+          .prepare('SELECT status FROM intent_items WHERE id = ?')
+          .get(testIntentId);
         expect(stored.status).toBe(status);
       }
     });
@@ -133,9 +145,9 @@ describe('UpdateIntentTool', () => {
       expect(result.success).toBe(true);
       expect(result.result.metadata).toMatchObject({
         original: 'metadata', // Original preserved
-        newField: 'value',    // From first update
+        newField: 'value', // From first update
         anotherField: 'another value', // From second update
-        confidence: 0.8,      // Updated value
+        confidence: 0.8, // Updated value
       });
     });
   });
@@ -263,18 +275,28 @@ describe('UpdateIntentTool', () => {
     it('should work with intent workflow', async () => {
       // Create workflow test context
       const workflowContextId = 'CHAT-1000';
-      testDb.db.prepare(`
+      testDb.db
+        .prepare(
+          `
         INSERT INTO chat_contexts (id, project_id, name, type, created_at) 
         VALUES (?, ?, ?, ?, ?)
-      `).run(workflowContextId, testProjectId, 'Workflow Test Context', 'agent', new Date().toISOString());
-      
+      `
+        )
+        .run(
+          workflowContextId,
+          testProjectId,
+          'Workflow Test Context',
+          'agent',
+          new Date().toISOString()
+        );
+
       // Create multiple related intents
       const parentResult = await createTool.execute({
         context_id: workflowContextId,
         description: 'Parent intent',
         type: 'action',
       });
-      
+
       const childResult = await createTool.execute({
         context_id: workflowContextId,
         description: 'Child intent',
@@ -318,7 +340,7 @@ describe('UpdateIntentTool', () => {
       ];
 
       const results = await Promise.all(updates);
-      
+
       // Both should succeed
       expect(results[0].success).toBe(true);
       expect(results[1].success).toBe(true);

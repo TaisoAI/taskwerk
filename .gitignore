@@ -56,3 +56,6 @@ temp/
 *.db
 *.db-journal
 
+# Dev tools
+dev/.env_intent
+

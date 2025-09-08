@@ -1,0 +1,116 @@
+{
+  "name": "import",
+  "description": "Import tasks from files in various formats",
+  "category": "import",
+  "aiContext": {
+    "purpose": "Import tasks from external files into Taskwerk, supporting multiple formats and update strategies",
+    "capabilities": [
+      "Import from Markdown, JSON, or CSV files",
+      "Update existing tasks or create new ones",
+      "Add prefixes to avoid ID conflicts",
+      "Preview imports with dry-run mode",
+      "Handle various task attributes and metadata",
+      "Preserve tags, priorities, and assignments"
+    ],
+    "relatedCommands": ["export", "task", "bulk"],
+    "commonUseCases": [
+      "Restoring tasks from backups",
+      "Importing tasks from other systems",
+      "Bulk creating tasks from spreadsheets",
+      "Loading AI-generated task lists",
+      "Migrating tasks between projects"
+    ]
+  },
+  "parameters": {
+    "file": {
+      "type": "string",
+      "required": true,
+      "position": 0,
+      "aiHint": "Path to the file to import"
+    },
+    "format": {
+      "type": "enum",
+      "values": ["markdown", "json", "csv"],
+      "default": "markdown",
+      "flag": "--format",
+      "alias": "-f",
+      "aiHint": "File format (auto-detected from extension if not specified)"
+    },
+    "update": {
+      "type": "boolean",
+      "flag": "--update",
+      "default": false,
+      "aiHint": "Update existing tasks instead of skipping them"
+    },
+    "prefix": {
+      "type": "string",
+      "flag": "--prefix",
+      "aiHint": "Add prefix to all imported task IDs to avoid conflicts"
+    },
+    "dryRun": {
+      "type": "boolean",
+      "flag": "--dry-run",
+      "default": false,
+      "aiHint": "Preview what would be imported without making changes"
+    }
+  },
+  "examples": [
+    "import tasks.md",
+    "import backup.json",
+    "import tasks.csv -f csv",
+    "import old-tasks.md --prefix OLD-",
+    "import updates.json --update",
+    "import tasks.md --dry-run",
+    "import ai-generated-tasks.md",
+    "import team-tasks.csv --prefix TEAM-"
+  ],
+  "supportedFormats": {
+    "markdown": {
+      "extension": ".md",
+      "description": "Markdown with task checkboxes and metadata",
+      "features": [
+        "Task status from checkboxes ([ ] or [x])",
+        "Priority from exclamation marks (!, !!, !!!)",
+        "Tags from hashtags (#bug #feature)",
+        "Metadata from YAML frontmatter",
+        "Nested subtasks with indentation"
+      ],
+      "example": "- [ ] Task title #tag1 #tag2 !!\n  - [ ] Subtask"
+    },
+    "json": {
+      "extension": ".json",
+      "description": "Structured JSON format",
+      "features": [
+        "Full task data preservation",
+        "Arrays of task objects",
+        "All fields supported",
+        "Exact ID preservation"
+      ],
+      "example": "[{\"id\": \"TASK-001\", \"name\": \"Task\", \"status\": \"todo\"}]"
+    },
+    "csv": {
+      "extension": ".csv",
+      "description": "Comma-separated values for spreadsheets",
+      "features": [
+        "Header row with field names",
+        "Basic task properties",
+        "Good for bulk imports",
+        "Excel/Google Sheets compatible"
+      ],
+      "example": "id,name,status,priority,assignee\\nTASK-001,Task,todo,high,@john"
+    }
+  },
+  "importBehavior": {
+    "idHandling": {
+      "default": "Skip tasks with existing IDs",
+      "withUpdate": "Update existing tasks with matching IDs",
+      "withPrefix": "Add prefix to all IDs to ensure uniqueness"
+    },
+    "validation": {
+      "status": "Must be valid task status",
+      "priority": "Must be low, medium, or high",
+      "dates": "ISO format or common date strings"
+    },
+    "errorHandling": "Continue on error, report failures at end"
+  }
+}

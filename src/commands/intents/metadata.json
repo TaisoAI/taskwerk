@@ -1,0 +1,192 @@
+{
+  "name": "intents",
+  "description": "Manage intent items - track user requests and convert them to tasks",
+  "category": "ai",
+  "aiContext": {
+    "purpose": "Track and manage user intents captured during conversations, with ability to convert them to actionable tasks",
+    "capabilities": [
+      "List active intents with various filters",
+      "Show detailed information about specific intents",
+      "Mark intents as resolved or stale",
+      "Convert intents to tasks with custom properties",
+      "View intent statistics and analytics",
+      "Track intent chains and relationships"
+    ],
+    "relatedCommands": ["task", "ask", "agent", "context"],
+    "commonUseCases": [
+      "Reviewing captured user requests from AI conversations",
+      "Converting important intents into actionable tasks",
+      "Archiving old or irrelevant intents",
+      "Tracking which user requests have been addressed",
+      "Analyzing patterns in user requests"
+    ]
+  },
+  "subcommands": {
+    "list": {
+      "description": "List intent items with optional filters",
+      "aliases": ["ls"],
+      "aiContext": {
+        "purpose": "View and filter captured intents from conversations",
+        "parameters": {
+          "context": {
+            "type": "string",
+            "flag": "--context",
+            "alias": "-c",
+            "aiHint": "Filter by specific context ID"
+          },
+          "status": {
+            "type": "enum",
+            "values": ["new", "acknowledged", "resolved", "stale"],
+            "flag": "--status",
+            "alias": "-s",
+            "aiHint": "Filter by intent status"
+          },
+          "type": {
+            "type": "enum",
+            "values": ["action", "question", "reference"],
+            "flag": "--type",
+            "alias": "-t",
+            "aiHint": "Filter by intent type"
+          },
+          "limit": {
+            "type": "number",
+            "flag": "--limit",
+            "default": 20,
+            "aiHint": "Maximum number of intents to show"
+          },
+          "all": {
+            "type": "boolean",
+            "flag": "--all",
+            "aiHint": "Include stale intents in the list"
+          },
+          "format": {
+            "type": "enum",
+            "values": ["table", "json"],
+            "flag": "--format",
+            "default": "table",
+            "aiHint": "Output format for the results"
+          }
+        },
+        "examples": [
+          "intents list",
+          "intents list --status new",
+          "intents list --type action --limit 10",
+          "intents list --all --format json"
+        ]
+      }
+    },
+    "show": {
+      "description": "Show detailed information about a specific intent",
+      "aliases": ["info", "get"],
+      "aiContext": {
+        "purpose": "Display complete details about an intent including metadata and relationships",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Intent ID to show (e.g., INT-001)"
+          },
+          "verbose": {
+            "type": "boolean",
+            "flag": "--verbose",
+            "alias": "-v",
+            "aiHint": "Show additional details including metadata"
+          }
+        },
+        "examples": ["intents show INT-001", "intents show INT-002 --verbose"]
+      }
+    },
+    "resolve": {
+      "description": "Mark an intent as resolved",
+      "aiContext": {
+        "purpose": "Mark an intent as completed or addressed",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Intent ID to resolve"
+          }
+        },
+        "examples": ["intents resolve INT-001"]
+      }
+    },
+    "stale": {
+      "description": "Mark an intent as stale (soft archive)",
+      "aliases": ["archive"],
+      "aiContext": {
+        "purpose": "Soft archive intents that are no longer relevant",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Intent ID to mark as stale"
+          }
+        },
+        "examples": ["intents stale INT-001"]
+      }
+    },
+    "convert": {
+      "description": "Convert an intent to a task",
+      "aiContext": {
+        "purpose": "Transform an intent into an actionable task in the task system",
+        "parameters": {
+          "id": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Intent ID to convert"
+          },
+          "name": {
+            "type": "string",
+            "flag": "--name",
+            "alias": "-n",
+            "aiHint": "Task name (defaults to intent description)"
+          },
+          "description": {
+            "type": "string",
+            "flag": "--description",
+            "alias": "-d",
+            "aiHint": "Task description"
+          },
+          "priority": {
+            "type": "enum",
+            "values": ["low", "medium", "high"],
+            "flag": "--priority",
+            "alias": "-p",
+            "default": "medium",
+            "aiHint": "Task priority level"
+          },
+          "assignee": {
+            "type": "string",
+            "flag": "--assignee",
+            "alias": "-a",
+            "aiHint": "Assign the task to a user"
+          }
+        },
+        "examples": [
+          "intents convert INT-001",
+          "intents convert INT-002 --name 'Fix login bug' --priority high",
+          "intents convert INT-003 --assignee @john --description 'Detailed task description'"
+        ]
+      }
+    },
+    "stats": {
+      "description": "Show intent statistics",
+      "aiContext": {
+        "purpose": "Display analytics and statistics about intents",
+        "parameters": {
+          "context": {
+            "type": "string",
+            "flag": "--context",
+            "alias": "-c",
+            "aiHint": "Show stats for specific context only"
+          }
+        },
+        "examples": ["intents stats", "intents stats --context CTX-001"]
+      }
+    }
+  }
+}

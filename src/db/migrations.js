@@ -93,6 +93,75 @@ BEGIN
     )
   );
 END;`,
+
+  '003_add_intent_items.sql': `-- Intent Items Migration
+-- This migration adds intent tracking support to taskwerk
+
+-- Create intent_items table
+CREATE TABLE IF NOT EXISTS intent_items (
+  id TEXT PRIMARY KEY CHECK(id GLOB 'INT-[0-9]*'),
+  context_id TEXT NOT NULL,
+  description TEXT NOT NULL,
+  type TEXT NOT NULL CHECK(type IN ('action', 'question', 'reference')),
+  status TEXT DEFAULT 'new' CHECK(status IN ('new', 'acknowledged', 'resolved', 'stale')),
+  commitment_level TEXT CHECK(commitment_level IN ('explicit', 'implied', 'casual')),
+  parent_intent_id TEXT REFERENCES intent_items(id),
+  metadata TEXT, -- JSON field for flexibility
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for performance
+CREATE INDEX IF NOT EXISTS idx_intent_items_context ON intent_items(context_id);
+CREATE INDEX IF NOT EXISTS idx_intent_items_status ON intent_items(status);
+CREATE INDEX IF NOT EXISTS idx_intent_items_created_at ON intent_items(created_at);
+CREATE INDEX IF NOT EXISTS idx_intent_items_type ON intent_items(type);
+CREATE INDEX IF NOT EXISTS idx_intent_items_parent ON intent_items(parent_intent_id);
+
+-- Trigger to update updated_at timestamp
+CREATE TRIGGER IF NOT EXISTS update_intent_items_timestamp
+AFTER UPDATE ON intent_items
+FOR EACH ROW
+BEGIN
+  UPDATE intent_items 
+  SET updated_at = CURRENT_TIMESTAMP
+  WHERE id = NEW.id;
+END;
+
+-- Trigger to validate parent_intent_id references
+CREATE TRIGGER IF NOT EXISTS validate_intent_parent
+BEFORE INSERT ON intent_items
+FOR EACH ROW
+WHEN NEW.parent_intent_id IS NOT NULL
+BEGIN
+  SELECT CASE
+    WHEN (SELECT COUNT(*) FROM intent_items WHERE id = NEW.parent_intent_id) = 0
+    THEN RAISE(ABORT, 'Parent intent does not exist')
+  END;
+END;
+
+-- Trigger to prevent circular intent chains
+CREATE TRIGGER IF NOT EXISTS prevent_circular_intents
+BEFORE UPDATE ON intent_items
+FOR EACH ROW
+WHEN NEW.parent_intent_id IS NOT NULL AND NEW.parent_intent_id != OLD.parent_intent_id
+BEGIN
+  SELECT CASE
+    WHEN NEW.parent_intent_id = NEW.id
+    THEN RAISE(ABORT, 'Intent cannot be its own parent')
+    WHEN EXISTS (
+      WITH RECURSIVE intent_chain(id, parent_id) AS (
+        SELECT id, parent_intent_id FROM intent_items WHERE id = NEW.parent_intent_id
+        UNION ALL
+        SELECT i.id, i.parent_intent_id 
+        FROM intent_items i
+        JOIN intent_chain c ON i.id = c.parent_id
+      )
+      SELECT 1 FROM intent_chain WHERE id = NEW.id
+    )
+    THEN RAISE(ABORT, 'Circular intent chain detected')
+  END;
+END;`,
 };
 
 export class MigrationRunner {
@@ -117,23 +186,28 @@ export class MigrationRunner {
   }
 
   getMigrationFiles() {
-    // Try filesystem first, fall back to embedded
+    const files = new Set();
+
+    // Add embedded migrations first
+    Object.keys(EMBEDDED_MIGRATIONS).forEach(file => files.add(file));
+
+    // Add filesystem migrations if directory exists
     if (existsSync(this.migrationsPath)) {
-      return readdirSync(this.migrationsPath)
+      readdirSync(this.migrationsPath)
         .filter(file => file.endsWith('.sql'))
-        .sort();
-    } else {
-      // Use embedded migrations (for bundled dist)
-      return Object.keys(EMBEDDED_MIGRATIONS).sort();
+        .forEach(file => files.add(file));
     }
+
+    // Return sorted array
+    return Array.from(files).sort();
   }
 
   runMigration(filename) {
     let sql;
 
     // Try to read from filesystem first, fall back to embedded
-    if (existsSync(this.migrationsPath)) {
-      const filepath = join(this.migrationsPath, filename);
+    const filepath = join(this.migrationsPath, filename);
+    if (existsSync(filepath)) {
       sql = readFileSync(filepath, 'utf8');
     } else {
       // Use embedded migration
@@ -184,8 +258,8 @@ export class MigrationRunner {
 
     // Run the rest of the migration (indexes and triggers)
     let sql;
-    if (existsSync(this.migrationsPath)) {
-      const filepath = join(this.migrationsPath, '002_add_task_chat_columns.sql');
+    const filepath = join(this.migrationsPath, '002_add_task_chat_columns.sql');
+    if (existsSync(filepath)) {
       sql = readFileSync(filepath, 'utf8');
     } else {
       sql = EMBEDDED_MIGRATIONS['002_add_task_chat_columns.sql'];

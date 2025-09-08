@@ -10,6 +10,12 @@ import {
 import { ContextManager } from '../chat/context-manager.js';
 import { TaskwerkDatabase } from '../db/database.js';
 import { displayActiveContext } from './context-display.js';
+import { IntentProcessor } from '../ai/intent-processor.js';
+import { CommandRegistry } from '../ai/command-registry.js';
+import { CreateIntentTool } from '../ai/tools/intents/create-intent.js';
+import { ListIntentsTool } from '../ai/tools/intents/list-intents.js';
+import { UpdateIntentTool } from '../ai/tools/intents/update-intent.js';
+import { ConvertIntentToTaskTool } from '../ai/tools/intents/convert-to-task.js';
 import inquirer from 'inquirer';
 import chalk from 'chalk';
 
@@ -64,6 +70,8 @@ Safety:
       let db;
       let contextManager;
       let context;
+      let intentProcessor;
+      let commandRegistry;
 
       try {
         // Get the instruction
@@ -95,6 +103,60 @@ Safety:
         };
 
         context = await contextManager.getOrCreateContext('agent', contextOptions);
+
+        // Initialize command registry and intent processor
+        commandRegistry = new CommandRegistry();
+        await commandRegistry.loadCommands();
+
+        intentProcessor = new IntentProcessor({
+          db: db.getDB(),
+          commandRegistry,
+          llmManager,
+          interactive: !options.yolo,
+          verbose: options.verbose,
+        });
+
+        // Process intents from user input
+        let intentResult = { intents: [], summary: '' };
+        try {
+          if (!options.quiet) {
+            console.log(chalk.blue('🧠 Processing intents...'));
+          }
+
+          intentResult = await intentProcessor.processUserInput(instruction, {
+            id: context.id,
+            projectId: db.projectId,
+            currentTask: null, // Could be enhanced to track current task
+            recentTasks: [], // Could be populated from context
+          });
+
+          // Display extracted intents
+          if (!options.quiet && intentResult.intents && intentResult.intents.length > 0) {
+            console.log(chalk.green('\n✨ Extracted intents:'));
+            intentResult.intents.forEach((intent, idx) => {
+              console.log(chalk.gray(`  ${idx + 1}. [${intent.type}] ${intent.description}`));
+            });
+            console.log('');
+          }
+
+          // Display any intent processing results
+          if (!options.quiet && intentResult.results) {
+            const completedCount = intentResult.results.filter(
+              r => r.status === 'completed'
+            ).length;
+            if (completedCount > 0) {
+              console.log(chalk.green(`✅ Automatically processed ${completedCount} intent(s)`));
+            }
+          }
+        } catch (error) {
+          // Log intent processing error but continue with agent
+          logger.warn('Intent processing failed, continuing without intents', {
+            error: error.message,
+          });
+          if (options.verbose) {
+            console.error(chalk.yellow('⚠️  Intent processing failed:'), error.message);
+          }
+        }
 
         // Display context unless --quiet
         if (!options.quiet) {
@@ -136,6 +198,16 @@ Safety:
           },
         });
 
+        // Add intent tools to the tool executor
+        const intentToolConfig = { db: db.getDB(), workDir: process.cwd() };
+        toolExecutor.registry.register('create_intent', new CreateIntentTool(intentToolConfig));
+        toolExecutor.registry.register('list_intents', new ListIntentsTool(intentToolConfig));
+        toolExecutor.registry.register('update_intent', new UpdateIntentTool(intentToolConfig));
+        toolExecutor.registry.register(
+          'convert_intent_to_task',
+          new ConvertIntentToTaskTool(intentToolConfig)
+        );
+
         // Build additional context
         let additionalContext = '';
 
@@ -151,6 +223,20 @@ Safety:
           additionalContext += `\nCurrent tasks:\n${JSON.stringify(tasks, null, 2)}\n`;
         }
 
+        // Add extracted intents to context
+        if (intentResult.intents && intentResult.intents.length > 0) {
+          additionalContext += `\nExtracted intents from user input:\n`;
+          intentResult.intents.forEach((intent, idx) => {
+            additionalContext += `${idx + 1}. [${intent.type}] ${intent.description} (status: ${intent.status})\n`;
+          });
+          additionalContext += '\n';
+        }
+
+        // Add intent processing summary if available
+        if (intentResult.summary) {
+          additionalContext += `Intent processing summary:\n${intentResult.summary}\n\n`;
+        }
+
         // Get conversation history
         const history = await contextManager.getHistory(context.id, 10); // Last 10 turns
 
@@ -159,15 +245,22 @@ Safety:
         const commandReference = generateCommandReference(commands);
         const toolReference = generateToolReference(toolExecutor);
 
+        // Get current time for prompt injection
+        const currentTime = new Date().toISOString();
+        const localTime = new Date().toLocaleString();
+
         // Initialize conversation
         const messages = [
           {
             role: 'system',
             content: `You are an AI agent for Taskwerk (twrk), a powerful command-line task management and productivity system. You are the active, hands-on assistant that can make changes and execute tasks.
 
+Current time: ${currentTime} (Local: ${localTime})
+
 Your capabilities:
 - Read and write files in the working directory
 - Create, update, delete, and manage tasks
+- Track and manage user intents for better task organization
 - Analyze project structures and workflows
 - Execute multi-step plans to complete complex objectives
 - Implement productivity systems and organize work
@@ -183,6 +276,13 @@ ${commandReference}
 
 ${toolReference}
 
+Intent Management:
+- The intent processor has already extracted intents from the user's input
+- Action intents should be converted to rich tasks using convert_intent_to_task
+- Question intents provide context but don't need tasks
+- Always create comprehensive tasks with descriptions, criteria, and estimates
+- Link tasks to their source intents for traceability
+
 Core principles:
 1. Think like a productivity expert and project manager
 2. Break complex goals into clear, actionable tasks
@@ -191,6 +291,7 @@ Core principles:
 5. Create sustainable, maintainable task structures
 6. Verify your work and provide clear status updates
 7. Be proactive in suggesting improvements to workflow and organization
+8. Track intents to better understand and organize user goals
 
 Current working directory: ${process.cwd()}
 ${additionalContext ? `\nContext:\n${additionalContext}` : ''}
@@ -203,6 +304,13 @@ Guidelines for execution:
 - After making changes, verify results and suggest next steps
 - Be careful with file operations - check before overwriting
 - Think systematically about task organization and project structure
+
+Task Creation from Intents:
+1. Review extracted intents at the start of your response
+2. For each action intent, use convert_intent_to_task to create a rich task
+3. The tool will automatically enrich tasks with context and details
+4. If uncertain about task details, create it anyway - users can update later
+5. Always link tasks to their source intents for traceability
 
 Remember: You are not just executing commands, you are helping build better productivity systems and workflows.
 

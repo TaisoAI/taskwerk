@@ -80,6 +80,7 @@ export class TaskwerkAPI {
       category: taskData.category || null,
       metadata: taskData.metadata ? JSON.stringify(taskData.metadata) : '{}',
       context: taskData.context ? JSON.stringify(taskData.context) : '{}',
+      source: taskData.source || 'cli',
     };
 
     try {
@@ -88,9 +89,9 @@ export class TaskwerkAPI {
           id, name, description, status, priority, assignee,
           created_by, updated_by, estimate, actual, estimated, actual_time,
           progress, parent_id, branch_name, due_date, content, category,
-          metadata, context
+          metadata, context, source
         ) VALUES (
-          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
         )
       `);
 
@@ -114,7 +115,8 @@ export class TaskwerkAPI {
         task.content,
         task.category,
         task.metadata,
-        task.context
+        task.context,
+        task.source
       );
 
       if (result.changes === 0) {
@@ -865,5 +867,50 @@ export class TaskwerkAPI {
       .all(taskId);
 
     return dependencies;
+  }
+
+  /**
+   * Add a dependency to a task
+   * @param {string} taskId - Task ID
+   * @param {string} dependsOnId - ID of task this depends on
+   * @param {string} user - User who added the dependency
+   */
+  async addTaskDependency(taskId, dependsOnId, user = 'system') {
+    const db = this.getDatabase();
+
+    // Verify both tasks exist
+    this.getTask(taskId);
+    this.getTask(dependsOnId);
+
+    // Check for circular dependency
+    if (taskId === dependsOnId) {
+      throw new ValidationError('Task cannot depend on itself');
+    }
+
+    try {
+      const stmt = db.prepare(`
+        INSERT INTO task_dependencies (task_id, depends_on_id) 
+        VALUES (?, ?)
+      `);
+
+      stmt.run(taskId, dependsOnId);
+
+      this.logger.info(`Added dependency: ${taskId} depends on ${dependsOnId}`);
+      await this.addTimelineEvent(
+        taskId,
+        'dependency_added',
+        user,
+        `Added dependency on ${dependsOnId}`
+      );
+
+      return true;
+    } catch (error) {
+      if (error.message.includes('UNIQUE constraint failed')) {
+        // Dependency already exists, that's ok
+        return true;
+      }
+      this.logger.error(`Failed to add dependency: ${error.message}`);
+      throw error;
+    }
   }
 }

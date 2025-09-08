@@ -23,6 +23,7 @@ Taskwerk is a command-line task manager that integrates with AI models (Claude, 
 - **Task Management**: Create, update, list, and track tasks with priority, status, and tags
 - **Task Organization**: Split tasks into subtasks and manage dependencies
 - **AI Integration**: Ask questions about your tasks or let AI agents help complete them
+- **Intent Capture**: Natural language processing extracts and tracks actionable intents from your requests
 - **Local Storage**: SQLite database keeps your data on your machine
 - **Markdown Support**: Import and export tasks as markdown for sharing or backup
 
@@ -295,6 +296,33 @@ Help me implement JWT authentication for the user API
 I'll help you implement JWT authentication. Let me break this down...
 ```
 
+### AI Command Intelligence
+
+Taskwerk's AI assistants use a sophisticated metadata system to understand your intent and suggest the right commands:
+
+```bash
+# Natural language queries
+$ taskwerk ask "how do I find all my high priority bugs?"
+
+# AI understands your intent and suggests:
+task list --priority high --tags bug
+search 'bug' --priority high --assignee @me
+
+# Discover command capabilities
+$ taskwerk ask "what can I do with contexts?"
+
+# Learn about features naturally
+$ taskwerk ask "show me overdue tasks"
+```
+
+The AI metadata system:
+- **Understands Intent**: Extracts what you're trying to do from natural language
+- **Suggests Commands**: Provides relevant command examples based on your needs
+- **Self-Updates**: Automatically learns about new commands as they're added
+- **Context-Aware**: Provides help specific to your current situation
+
+See [AI Metadata System](docs/ai-metadata-system.md) for technical details.
+
 ## 📋 Core Features
 
 ### Task Management
@@ -486,7 +514,21 @@ npm run dev -- list
 npm run build
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+### Release Process
+
+We use a two-phase release process for reliability:
+
+```bash
+# Phase 1: Validate with CI
+npm run run-ci
+
+# Phase 2: Publish release (after CI passes)
+npm run publish-release
+```
+
+See [docs/release-process.md](docs/release-process.md) for detailed release instructions.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines.
 
 ## 📄 License
 

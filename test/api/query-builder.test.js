@@ -4,6 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { TaskwerkDatabase } from '../../src/db/database.js';
 import { applySchema } from '../../src/db/schema.js';
+import { MigrationRunner } from '../../src/db/migrations.js';
 import { QueryBuilder, query } from '../../src/api/query-builder.js';
 
 describe('QueryBuilder', () => {
@@ -19,17 +20,21 @@ describe('QueryBuilder', () => {
     db = database.connect();
     applySchema(db);
 
+    // Run migrations to add new columns
+    const migrationRunner = new MigrationRunner(db);
+    migrationRunner.runPendingMigrations();
+
     builder = new QueryBuilder(db);
 
     // Insert test data
     db.prepare(
       `
-      INSERT INTO tasks (id, name, status, priority, assignee, created_at)
+      INSERT INTO tasks (id, name, status, priority, assignee, created_at, source)
       VALUES 
-        ('TASK-1', 'First task', 'todo', 'high', 'user1', '2024-01-01 10:00:00'),
-        ('TASK-2', 'Second task', 'in-progress', 'medium', 'user2', '2024-01-02 11:00:00'),
-        ('TASK-3', 'Third task', 'done', 'low', 'user1', '2024-01-03 12:00:00'),
-        ('TASK-4', 'Fourth task', 'blocked', 'critical', 'user3', '2024-01-04 13:00:00')
+        ('TASK-1', 'First task', 'todo', 'high', 'user1', '2024-01-01 10:00:00', 'cli'),
+        ('TASK-2', 'Second task', 'in-progress', 'medium', 'user2', '2024-01-02 11:00:00', 'cli'),
+        ('TASK-3', 'Third task', 'done', 'low', 'user1', '2024-01-03 12:00:00', 'cli'),
+        ('TASK-4', 'Fourth task', 'blocked', 'critical', 'user3', '2024-01-04 13:00:00', 'cli')
     `
     ).run();
   });

@@ -1,6 +1,6 @@
 {
   "name": "taskwerk",
-  "version": "0.7.13",
+  "version": "0.7.15-dev1",
   "author": "manu chatterjee <deftio@deftio.com>",
   "description": "A task management CLI for developers and AI agents working together",
   "repository": {
@@ -19,9 +19,11 @@
   "scripts": {
     "start": "node src/cli/index.js",
     "test": "npm run lint && vitest run test/ --reporter=verbose",
-    "test:coverage": "npm run lint && vitest run test/ --coverage --reporter=verbose",
+    "test:coverage": "node scripts/coverage-reporter.js",
+    "test:coverage:raw": "npm run lint && vitest run test/ --coverage --reporter=verbose",
     "test:watch": "vitest test/",
     "test:unit": "vitest run test/",
+    "test:ai": "node test/ai/test-ai-integration.js",
     "lint": "eslint src/ test/",
     "lint:fix": "eslint src/ test/ --fix",
     "format": "prettier --write src/ test/",
@@ -56,10 +58,13 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "ajv": "^8.17.1",
     "better-sqlite3": "^12.2.0",
-    "chalk": "^5.3.0",
+    "chalk": "^5.4.1",
     "commander": "^11.1.0",
+    "dotenv": "^17.2.1",
     "inquirer": "^9.2.15",
+    "node-fetch": "^3.3.2",
     "yaml": "^2.3.4"
   },
   "devDependencies": {

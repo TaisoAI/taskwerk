@@ -60,6 +60,45 @@ npx vitest run test/commands/task/list.test.js
 npm run test:watch
 ```
 
+## Release Process (Maintainers)
+
+We use a two-phase release process to ensure reliability:
+
+### Phase 1: Pre-release Validation
+
+```bash
+# Ensure you're on main with latest changes
+git checkout main
+git pull origin main
+
+# Update version if needed
+npm version patch  # or minor/major
+
+# Validate with CI
+npm run run-ci
+```
+
+This will:
+- Run local build and tests
+- Push to main to trigger CI
+- Show you the CI status
+
+### Phase 2: Publish Release
+
+After CI passes:
+
+```bash
+npm run publish-release
+```
+
+This will:
+- Verify CI has passed
+- Prompt for release notes
+- Create and push release tag
+- Trigger automated GitHub release and npm publish
+
+See [docs/release-process.md](docs/release-process.md) for detailed information about the release workflow and troubleshooting.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.

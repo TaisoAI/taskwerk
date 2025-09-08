@@ -1,0 +1,185 @@
+{
+  "name": "context",
+  "description": "Manage chat contexts and conversation history",
+  "category": "ai",
+  "aiContext": {
+    "purpose": "Manage conversation contexts for AI interactions, allowing separate chat threads for different topics or projects",
+    "capabilities": [
+      "List all chat conversations (global and project-specific)",
+      "Switch between different conversation contexts",
+      "Create new named conversations for specific topics",
+      "View conversation history and details",
+      "Delete old conversations to clean up",
+      "Rename conversations for better organization",
+      "Continue previous conversations within time window"
+    ],
+    "relatedCommands": ["ask", "agent", "llm"],
+    "commonUseCases": [
+      "Switching to a different conversation topic",
+      "Creating a dedicated conversation for a project",
+      "Viewing chat history from previous sessions",
+      "Cleaning up old conversations",
+      "Organizing conversations by topic"
+    ]
+  },
+  "subcommands": {
+    "list": {
+      "description": "List all chat conversations",
+      "aliases": ["ls"],
+      "aiContext": {
+        "purpose": "View all available chat conversations with their status and metadata",
+        "parameters": {
+          "all": {
+            "type": "boolean",
+            "flag": "--all",
+            "alias": "-a",
+            "aiHint": "Show both global and project conversations"
+          },
+          "global": {
+            "type": "boolean",
+            "flag": "--global",
+            "alias": "-g",
+            "aiHint": "Show only global conversations"
+          },
+          "project": {
+            "type": "boolean",
+            "flag": "--project",
+            "alias": "-p",
+            "aiHint": "Show only project-specific conversations"
+          }
+        },
+        "examples": ["context list", "context list --all", "context list --global"]
+      }
+    },
+    "use": {
+      "description": "Switch to a specific conversation context",
+      "aiContext": {
+        "purpose": "Change the active conversation context for subsequent AI commands",
+        "parameters": {
+          "name": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Name of the context to switch to"
+          },
+          "global": {
+            "type": "boolean",
+            "flag": "--global",
+            "alias": "-g",
+            "aiHint": "Use a global context instead of project-specific"
+          }
+        },
+        "examples": [
+          "context use feature-planning",
+          "context use debugging --global",
+          "context use general"
+        ]
+      }
+    },
+    "new": {
+      "description": "Create a new named conversation",
+      "aliases": ["create"],
+      "aiContext": {
+        "purpose": "Start a fresh conversation context with a specific name",
+        "parameters": {
+          "name": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Name for the new conversation"
+          },
+          "global": {
+            "type": "boolean",
+            "flag": "--global",
+            "alias": "-g",
+            "aiHint": "Create as global context (available across all projects)"
+          }
+        },
+        "examples": ["context new architecture-discussion", "context new learning-rust --global"]
+      }
+    },
+    "show": {
+      "description": "Show details about a specific context",
+      "aliases": ["info"],
+      "aiContext": {
+        "purpose": "Display detailed information about a conversation including history summary",
+        "parameters": {
+          "name": {
+            "type": "string",
+            "required": false,
+            "position": 0,
+            "aiHint": "Context name (current if not specified)"
+          }
+        },
+        "examples": ["context show", "context show debugging", "context info general"]
+      }
+    },
+    "delete": {
+      "description": "Delete a conversation context",
+      "aliases": ["remove", "rm"],
+      "aiContext": {
+        "purpose": "Permanently remove a conversation and its history",
+        "parameters": {
+          "name": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Name of the context to delete"
+          },
+          "force": {
+            "type": "boolean",
+            "flag": "--force",
+            "alias": "-f",
+            "aiHint": "Skip confirmation prompt"
+          }
+        },
+        "examples": ["context delete old-feature", "context delete temp-debugging --force"]
+      }
+    },
+    "rename": {
+      "description": "Rename a conversation context",
+      "aiContext": {
+        "purpose": "Change the name of an existing conversation",
+        "parameters": {
+          "oldName": {
+            "type": "string",
+            "required": true,
+            "position": 0,
+            "aiHint": "Current name of the context"
+          },
+          "newName": {
+            "type": "string",
+            "required": true,
+            "position": 1,
+            "aiHint": "New name for the context"
+          }
+        },
+        "examples": [
+          "context rename temp bug-investigation",
+          "context rename feature-x feature-authentication"
+        ]
+      }
+    },
+    "clean": {
+      "description": "Clean up old conversations",
+      "aiContext": {
+        "purpose": "Remove conversations that haven't been used recently",
+        "parameters": {
+          "days": {
+            "type": "number",
+            "flag": "--days",
+            "alias": "-d",
+            "default": 90,
+            "aiHint": "Remove contexts older than this many days"
+          },
+          "dry-run": {
+            "type": "boolean",
+            "flag": "--dry-run",
+            "aiHint": "Show what would be deleted without actually deleting"
+          }
+        },
+        "examples": ["context clean", "context clean --days 30", "context clean --dry-run"]
+      }
+    }
+  }
+}

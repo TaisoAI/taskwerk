@@ -11,6 +11,9 @@ describe('LLMManager', () => {
   let originalHome;
   let configManager;
 
+  // Note: These tests run in an isolated environment to ensure consistent results
+  // regardless of the user's actual Taskwerk configuration or environment variables.
+  // For integration tests with real API keys, see test/ai/test-ai-integration.js
   beforeEach(async () => {
     // Create temp directory for test config
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'taskwerk-test-'));
@@ -21,8 +24,17 @@ describe('LLMManager', () => {
     const taskwerkDir = path.join(tempDir, '.taskwerk');
     await fs.mkdir(taskwerkDir, { recursive: true });
 
-    // Create fresh ConfigManager and LLMManager instances
-    configManager = new ConfigManager();
+    // Create fresh ConfigManager in isolated environment
+    // This ensures tests don't pick up user's actual config
+    configManager = new ConfigManager(path.join(taskwerkDir, 'config.json'));
+
+    // Initialize with empty provider configs to ensure clean state
+    configManager.config = {
+      ai: {
+        providers: {},
+      },
+    };
+
     llmManager = new LLMManager(configManager);
   });
 
@@ -35,29 +47,46 @@ describe('LLMManager', () => {
   });
 
   describe('Provider Management', () => {
-    it.skip('should list available providers', () => {
+    it('should list available providers', () => {
       const providers = llmManager.listProviders();
 
-      expect(providers).toContainEqual({
+      // Should list all 6 providers
+      expect(providers).toHaveLength(6);
+
+      // Find specific providers
+      const anthropic = providers.find(p => p.name === 'anthropic');
+      const openai = providers.find(p => p.name === 'openai');
+      const ollama = providers.find(p => p.name === 'ollama');
+      const lmstudio = providers.find(p => p.name === 'lmstudio');
+
+      // Anthropic and OpenAI should not be configured (no API keys)
+      expect(anthropic).toEqual({
         name: 'anthropic',
         configured: false,
         enabled: true,
       });
 
-      expect(providers).toContainEqual({
+      expect(openai).toEqual({
         name: 'openai',
         configured: false,
         enabled: true,
       });
 
-      expect(providers).toContainEqual({
+      // Ollama and LMStudio are always configured (no API keys needed)
+      expect(ollama).toEqual({
         name: 'ollama',
-        configured: true, // Ollama doesn't require API key
+        configured: true,
+        enabled: true,
+      });
+
+      expect(lmstudio).toEqual({
+        name: 'lmstudio',
+        configured: true,
         enabled: true,
       });
     });
 
-    it.skip('should get provider instance', () => {
+    it('should get provider instance', () => {
       const provider = llmManager.getProvider('anthropic');
       expect(provider.name).toBe('anthropic');
       expect(provider.isConfigured()).toBe(false);
@@ -84,7 +113,7 @@ describe('LLMManager', () => {
       expect(llmManager.getCurrentModel()).toBe('claude-3-opus-20240229');
     });
 
-    it.skip('should throw error when no provider configured', () => {
+    it('should throw error when no provider configured', () => {
       expect(() => llmManager.getCurrentProvider()).toThrow(
         'No AI provider configured. Run "taskwerk aiconfig --choose" to select one.'
       );
@@ -99,7 +128,7 @@ describe('LLMManager', () => {
   });
 
   describe('Model Discovery', () => {
-    it.skip('should return models only for configured providers', async () => {
+    it('should return models only for configured providers', async () => {
       // Configure only OpenAI
       llmManager.configureProvider('openai', 'api_key', 'sk-test-key');
 
@@ -108,14 +137,17 @@ describe('LLMManager', () => {
       // Anthropic should have no models (not configured)
       expect(models.has('anthropic')).toBe(false);
 
-      // OpenAI should have models (configured)
+      // OpenAI should try to get models (configured) but may fail in test environment
+      // The key point is it should be in the map
       expect(models.has('openai')).toBe(true);
-      expect(models.get('openai').length).toBeGreaterThan(0);
 
-      // Ollama might have models if running locally
-      const ollamaModels = models.get('ollama');
-      expect(ollamaModels).toBeDefined();
-      expect(Array.isArray(ollamaModels)).toBe(true);
+      // Ollama and LMStudio should be in the map (always configured)
+      expect(models.has('ollama')).toBe(true);
+      expect(models.has('lmstudio')).toBe(true);
+
+      // Unconfigured providers should not be in the map
+      expect(models.has('grok')).toBe(false);
+      expect(models.has('mistral')).toBe(false);
     });
   });
 

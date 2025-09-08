@@ -1,0 +1,86 @@
+{
+  "name": "agent",
+  "description": "AI agent that can create and modify tasks (maintains chat context)",
+  "category": "ai",
+  "aiContext": {
+    "purpose": "Interact with an AI agent that can actively help by creating, updating, and managing tasks",
+    "capabilities": [
+      "Create new tasks based on requirements",
+      "Update existing task properties",
+      "Break down large tasks into subtasks",
+      "Organize and prioritize tasks",
+      "Add comments and notes to tasks",
+      "Perform bulk task operations",
+      "Maintain conversation context",
+      "Execute task-related commands"
+    ],
+    "relatedCommands": ["ask", "llm", "context", "task"],
+    "commonUseCases": [
+      "Creating tasks from requirements",
+      "Breaking down user stories",
+      "Updating multiple task statuses",
+      "Organizing project tasks",
+      "Automating task management workflows"
+    ]
+  },
+  "parameters": {
+    "instruction": {
+      "type": "string",
+      "required": true,
+      "position": 0,
+      "variadic": true,
+      "aiHint": "Instruction for the AI agent to execute"
+    },
+    "context": {
+      "type": "string",
+      "flag": "--context",
+      "alias": "-c",
+      "aiHint": "Use a specific named conversation context"
+    },
+    "new": {
+      "type": "boolean",
+      "flag": "--new",
+      "alias": "-n",
+      "aiHint": "Start a fresh conversation (ignore history)"
+    },
+    "model": {
+      "type": "string",
+      "flag": "--model",
+      "alias": "-m",
+      "aiHint": "Override the default AI model"
+    },
+    "dry-run": {
+      "type": "boolean",
+      "flag": "--dry-run",
+      "aiHint": "Show what would be done without making changes"
+    },
+    "confirm": {
+      "type": "boolean",
+      "flag": "--confirm",
+      "aiHint": "Ask for confirmation before making changes"
+    }
+  },
+  "examples": [
+    "agent Create tasks for implementing user authentication",
+    "agent Update all my tasks that are done to archived",
+    "agent Break down TASK-001 into smaller subtasks",
+    "agent Organize all frontend tasks by component",
+    "agent --dry-run Clean up duplicate tasks",
+    "agent --context planning Create a project roadmap"
+  ],
+  "notes": [
+    "This command can modify tasks and data",
+    "Changes are logged and can be reviewed",
+    "Use --dry-run to preview changes",
+    "Conversation history is maintained",
+    "Use 'ask' for read-only interactions"
+  ],
+  "safety": {
+    "features": [
+      "Confirmation prompts for destructive operations",
+      "Dry-run mode for previewing changes",
+      "Change logging and audit trail",
+      "Undo information provided after changes"
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { TaskwerkDatabase } from '../../src/db/database.js';
 import { applySchema } from '../../src/db/schema.js';
+import { MigrationRunner } from '../../src/db/migrations.js';
 import { TaskwerkAPI } from '../../src/api/taskwerk-api.js';
 import {
   TaskNotFoundError,
@@ -23,6 +24,10 @@ describe('TaskwerkAPI', () => {
     const database = new TaskwerkDatabase(dbPath);
     db = database.connect();
     applySchema(db);
+
+    // Run migrations to add new columns
+    const migrationRunner = new MigrationRunner(db);
+    migrationRunner.runPendingMigrations();
 
     api = new TaskwerkAPI(database);
   });

@@ -10,6 +10,8 @@ import { llmCommand } from '../commands/llm.js';
 import { askCommand } from '../commands/ask.js';
 import { agentCommand } from '../commands/agent.js';
 import { contextCommand } from '../commands/context/index.js';
+import { intentsCommand } from '../commands/intents/index.js';
+import { chatCommand } from '../commands/chat.js';
 // Import individual task commands directly
 import { taskAddCommand } from '../commands/task/add.js';
 import { taskListCommand } from '../commands/task/list.js';
@@ -69,6 +71,12 @@ Common Workflows:
     $ twrk ask --context work "Track this idea" # Named global context
     $ twrk ask --new "Start fresh topic"       # Force new conversation
     
+  Interactive Chat Mode:
+    $ twrk chat                            # Start interactive chat (ask mode)
+    $ twrk chat --agent                    # Start in agent mode
+    $ twrk chat --continue                 # Continue most recent conversation
+    Type /help in chat for slash commands
+    
   Bulk Operations:
     $ twrk export -s todo                          # Export all todo tasks
     $ twrk list -s blocked --format json       # List blocked tasks as JSON
@@ -112,6 +120,8 @@ program.addCommand(llmCommand());
 program.addCommand(askCommand());
 program.addCommand(agentCommand());
 program.addCommand(contextCommand());
+program.addCommand(intentsCommand());
+program.addCommand(chatCommand());
 
 // Add task commands as root-level commands with 'task' suffix
 const addTask = taskAddCommand();

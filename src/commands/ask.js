@@ -10,6 +10,9 @@ import {
 import { ContextManager } from '../chat/context-manager.js';
 import { TaskwerkDatabase } from '../db/database.js';
 import { displayActiveContext } from './context-display.js';
+import { CommandRegistry } from '../ai/command-registry.js';
+import { IntentExtractor } from '../ai/intent-extractor.js';
+import { IntentLoop } from '../ai/intent-loop.js';
 import chalk from 'chalk';
 
 export function askCommand() {
@@ -27,6 +30,7 @@ export function askCommand() {
     .option('--no-tools', 'Disable tool usage')
     .option('--verbose', 'Show detailed execution info')
     .option('--quiet', 'Hide context display')
+    .option('--interactive', 'Enable interactive mode with follow-up questions')
     .addHelpText(
       'after',
       `
@@ -122,11 +126,82 @@ The AI assistant has read-only access and can help with:
         // Get conversation history
         const history = await contextManager.getHistory(context.id, 10); // Last 10 turns
 
+        // Load command metadata
+        const commandRegistry = new CommandRegistry();
+        await commandRegistry.loadCommands();
+
+        // Extract intent from question
+        const intentExtractor = new IntentExtractor(commandRegistry);
+        let intent = await intentExtractor.extractIntent(question);
+
+        // Use intent loop for interactive clarification if enabled
+        if (options.interactive) {
+          const intentLoop = new IntentLoop({
+            interactive: true,
+            context: { conversationId: context.id },
+          });
+
+          const loopResult = await intentLoop.processIntent(intent, {
+            llmManager,
+            toolExecutor,
+            contextManager,
+            contextId: context.id,
+            commandRegistry,
+            intentExtractor,
+          });
+
+          if (!loopResult.completed) {
+            console.log(chalk.yellow('\nConversation cancelled.'));
+            return;
+          }
+
+          intent = loopResult.finalIntent;
+
+          // If user selected a specific command, show help for it
+          if (intent.selectedCommand) {
+            const help = commandRegistry.generateAIHelp(intent.selectedCommand);
+            console.log(chalk.cyan('\n' + help));
+
+            // Save this interaction
+            await contextManager.addTurn(context.id, 'user', question);
+            await contextManager.addTurn(
+              context.id,
+              'assistant',
+              `Provided help for ${intent.selectedCommand} command:\n\n${help}`
+            );
+            return;
+          }
+        }
+
+        // Find relevant commands for the intent
+        const relevantCommands = commandRegistry.findCommandsForIntent(intent);
+
         // Build messages
         // Generate dynamic command reference
         const commands = getStandardTaskCommands();
         const commandReference = generateCommandReference(commands);
         const toolReference = generateToolReference(toolExecutor);
+
+        // Generate AI context from metadata
+        const aiCommandContext = commandRegistry.getCommandContext();
+        const intentDescription = intentExtractor.describeIntent(intent);
+
+        // Build relevant command examples
+        let relevantExamples = '';
+        if (relevantCommands.length > 0) {
+          relevantExamples = '\n\nBased on your question, these commands might be helpful:\n';
+          for (const match of relevantCommands.slice(0, 3)) {
+            const examples = commandRegistry.getCommandExamples(match.command);
+            if (examples.length > 0) {
+              relevantExamples += `\n${match.command}:\n`;
+              relevantExamples +=
+                examples
+                  .slice(0, 2)
+                  .map(ex => `  ${ex}`)
+                  .join('\n') + '\n';
+            }
+          }
+        }
 
         const messages = [
           {
@@ -143,6 +218,12 @@ Your role is to help users with:
 
 ${commandReference}
 
+USER'S INTENT: ${intentDescription}
+${relevantExamples}
+
+COMMAND CAPABILITIES:
+${JSON.stringify(aiCommandContext.capabilities.slice(0, 10), null, 2)}
+
 You have read-only access to:
 - Files in the current directory
 - Current tasks and their status
@@ -152,7 +233,7 @@ ${toolReference}
 
 Key principles:
 1. Always think in terms of tasks, projects, and productivity
-2. Suggest relevant taskwerk commands when appropriate
+2. Suggest relevant taskwerk commands when appropriate (use the examples provided above)
 3. Help break down complex goals into manageable tasks
 4. Focus on actionable insights and recommendations
 5. When answering general questions, try to relate them back to task management or productivity

@@ -60,6 +60,8 @@ Note: The .taskwerk directory should be added to version control
         // Save the default config if it doesn't exist
         const configPath = join(taskwerkDir, 'config.yml');
         if (!existsSync(configPath)) {
+          // save() refuses to write when no local config exists yet; start from an empty one.
+          configManager.localConfig = configManager.localConfig || {};
           configManager.save();
         }
         console.log('✅ Configuration initialized');

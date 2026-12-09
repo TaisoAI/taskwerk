@@ -25,7 +25,7 @@ export class UpdateTaskTool extends BaseTool {
         },
         status: {
           type: 'string',
-          enum: ['todo', 'in-progress', 'done', 'blocked', 'cancelled'],
+          enum: ['todo', 'in-progress', 'review', 'done', 'blocked', 'cancelled'],
           description: 'New status',
         },
         priority: {

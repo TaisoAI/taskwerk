@@ -8,6 +8,7 @@ function formatTableRow(task, widths, indent = 0) {
     'in-progress': '🔄 Prog',
     'in_progress': '🔄 Prog',
     'blocked': '🚫 Block',
+    'review': '👀 Revw',
     'done': '✅ Done',
     'completed': '✅ Done',
     'cancelled': '❌ Canc',

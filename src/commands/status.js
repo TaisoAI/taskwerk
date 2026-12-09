@@ -134,6 +134,7 @@ export function statusCommand() {
               'in-progress': '🔄',
               'in_progress': '🔄',
               'blocked': '🚫',
+              'review': '👀',
               'done': '✅',
               'completed': '✅',
               'cancelled': '❌',

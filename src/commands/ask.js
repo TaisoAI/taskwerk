@@ -264,7 +264,6 @@ IMPORTANT: When listing or describing tasks, ONLY mention tasks that actually ex
         // Prepare completion parameters
         const completionParams = {
           messages,
-          temperature: 0.7,
           maxTokens: 8192,
           tools: options.tools !== false ? toolExecutor.getToolSpecs() : undefined,
           verbose: options.verbose,

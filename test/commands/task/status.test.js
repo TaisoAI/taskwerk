@@ -41,7 +41,7 @@ describe('task status command', () => {
 
     expect(testSetup.consoleErrorSpy).toHaveBeenCalledWith('❌ Invalid status: invalid-status');
     expect(testSetup.consoleErrorSpy).toHaveBeenCalledWith(
-      'Valid statuses: todo, in-progress, blocked, done, cancelled'
+      'Valid statuses: todo, in-progress, blocked, review, done, cancelled'
     );
     expect(testSetup.processExitSpy).toHaveBeenCalledWith(1);
   });

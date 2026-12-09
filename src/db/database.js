@@ -51,11 +51,9 @@ export class TaskwerkDatabase {
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
 
-    // Apply schema and migrations for all databases
-    // Global databases get full schema, project databases just get migrations
-    if (this.isGlobal) {
-      applySchema(this.db);
-    }
+    // Base schema first (idempotent, version-checked), then migrations on top of it.
+    // Running migrations on an empty project DB used to fail with "no such table: tasks".
+    applySchema(this.db);
 
     // Always run migrations (they are idempotent)
     const migrationRunner = new MigrationRunner(this.db);

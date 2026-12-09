@@ -7,6 +7,7 @@ export class ValidationRules {
     'in-progress',
     'in_progress',
     'blocked',
+    'review',
     'done',
     'completed',
     'cancelled',

@@ -162,6 +162,10 @@ BEGIN
     THEN RAISE(ABORT, 'Circular intent chain detected')
   END;
 END;`,
+
+  // Handled in code by upgradeTaskLedger(): adds the 'review' status (claimed done by an
+  // agent, not yet verified) and claim columns so several agents can share one tree.
+  '004_task_ledger.sql': `CREATE INDEX IF NOT EXISTS idx_tasks_claimed ON tasks(claimed_by);`,
 };
 
 export class MigrationRunner {
@@ -217,6 +221,13 @@ export class MigrationRunner {
       }
     }
 
+    if (filename === '004_task_ledger.sql') {
+      // Rebuilds the tasks table, which needs foreign keys off outside a transaction.
+      this.upgradeTaskLedger(sql);
+      this.db.prepare('INSERT INTO migrations (filename) VALUES (?)').run(filename);
+      return true;
+    }
+
     this.db.transaction(() => {
       // Handle special migrations that need column additions
       if (filename === '002_add_task_chat_columns.sql') {
@@ -265,6 +276,73 @@ export class MigrationRunner {
       sql = EMBEDDED_MIGRATIONS['002_add_task_chat_columns.sql'];
     }
     this.db.exec(sql);
+  }
+
+  /**
+   * Add claim columns and the 'review' status. SQLite cannot change a CHECK
+   * constraint in place, so the tasks table is rebuilt with the standard
+   * create-copy-drop-rename procedure, keeping its indexes and triggers.
+   */
+  upgradeTaskLedger(sql) {
+    const db = this.db;
+    const columns = new Set(
+      db
+        .prepare('PRAGMA table_info(tasks)')
+        .all()
+        .map(c => c.name)
+    );
+    if (columns.size === 0) {
+      return; // no tasks table yet; the base schema will include everything
+    }
+    for (const [name, type] of [
+      ['claimed_by', 'TEXT'],
+      ['claimed_at', 'DATETIME'],
+    ]) {
+      if (!columns.has(name)) {
+        db.exec(`ALTER TABLE tasks ADD COLUMN ${name} ${type}`);
+      }
+    }
+
+    const table = db
+      .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='tasks'")
+      .get();
+    if (!/'review'/.test(table.sql)) {
+      const fkWasOn = db.pragma('foreign_keys', { simple: true });
+      db.pragma('foreign_keys = OFF');
+      try {
+        db.transaction(() => {
+          const dependents = db
+            .prepare(
+              "SELECT sql FROM sqlite_master WHERE tbl_name='tasks' AND type IN ('index','trigger') AND sql IS NOT NULL"
+            )
+            .all();
+          const createSql = table.sql
+            .replace(/CREATE TABLE\s+("?)tasks\1/i, 'CREATE TABLE tasks_new')
+            .replace(/status IN \(([^)]*)\)/, (_, list) => `status IN (${list}, 'review')`);
+          db.exec(createSql);
+          // Generated columns (hidden 2 or 3) are recomputed, not copied.
+          const copy = db
+            .prepare('PRAGMA table_xinfo(tasks)')
+            .all()
+            .filter(c => c.hidden === 0)
+            .map(c => `"${c.name}"`)
+            .join(', ');
+          db.exec(`INSERT INTO tasks_new (${copy}) SELECT ${copy} FROM tasks`);
+          db.exec('DROP TABLE tasks');
+          db.exec('ALTER TABLE tasks_new RENAME TO tasks');
+          for (const d of dependents) {
+            db.exec(d.sql);
+          }
+          const broken = db.pragma('foreign_key_check');
+          if (broken.length) {
+            throw new Error(`foreign key check failed after rebuild (${broken.length} rows)`);
+          }
+        })();
+      } finally {
+        db.pragma(`foreign_keys = ${fkWasOn ? 'ON' : 'OFF'}`);
+      }
+    }
+    db.exec(sql);
   }
 
   runPendingMigrations() {

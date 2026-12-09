@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { TaskwerkAPI } from '../../api/taskwerk-api.js';
 import { Logger } from '../../logging/logger.js';
+import { Ledger, CLOSED } from '../../ledger/index.js';
 
 export function taskStatusCommand() {
   const status = new Command('status');
@@ -8,7 +9,7 @@ export function taskStatusCommand() {
   status
     .description('Change task status')
     .argument('<id>', 'Task ID')
-    .argument('<status>', 'New status (todo, in-progress, blocked, done, cancelled)')
+    .argument('<status>', 'New status (todo, in-progress, blocked, review, done, cancelled)')
     .option('--note <text>', 'Add a note about the status change')
     .addHelpText(
       'after',
@@ -51,7 +52,7 @@ Note: Status names are case-insensitive`
 
         // Normalize status values
         const normalizedStatus = newStatus.toLowerCase();
-        const validStatuses = ['todo', 'in-progress', 'blocked', 'done', 'cancelled'];
+        const validStatuses = ['todo', 'in-progress', 'blocked', 'review', 'done', 'cancelled'];
 
         if (!validStatuses.includes(normalizedStatus)) {
           console.error(`❌ Invalid status: ${newStatus}`);
@@ -60,7 +61,11 @@ Note: Status names are case-insensitive`
         }
 
         // Update the task
-        await api.updateTask(id, { status: normalizedStatus }, 'user');
+        const updated = await api.updateTask(id, { status: normalizedStatus }, 'user');
+        // Closing the last open subtask closes its parent too.
+        const closedParents = CLOSED.has(normalizedStatus)
+          ? await new Ledger(api).rollup(updated.parent_id, 'user')
+          : [];
 
         // Add note if provided
         if (options.note) {
@@ -68,6 +73,9 @@ Note: Status names are case-insensitive`
         }
 
         console.log(`✅ Updated status of ${id} to ${normalizedStatus}`);
+        for (const pid of closedParents) {
+          console.log(`✅ ${pid} done (all subtasks closed)`);
+        }
       } catch (error) {
         logger.error('Failed to update task status', error);
         // For TaskNotFoundError, the message already contains suggestions

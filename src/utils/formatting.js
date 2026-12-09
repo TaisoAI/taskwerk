@@ -55,6 +55,7 @@ function formatStatus(status) {
     'in-progress': chalk.yellow,
     'done': chalk.green,
     'blocked': chalk.red,
+    'review': chalk.cyan,
     'cancelled': chalk.strikethrough,
   };
 

@@ -9,6 +9,16 @@ import { aiconfigCommand } from '../commands/aiconfig.js';
 import { llmCommand } from '../commands/llm.js';
 import { askCommand } from '../commands/ask.js';
 import { agentCommand } from '../commands/agent.js';
+import { doCommand, runCommand } from '../commands/do.js';
+import {
+  planCommand,
+  treeCommand,
+  readyCommand,
+  reviewCommand,
+  acceptCommand,
+  rejectCommand,
+} from '../commands/ledger.js';
+import { mcpCommand } from '../commands/mcp.js';
 import { contextCommand } from '../commands/context/index.js';
 import { intentsCommand } from '../commands/intents/index.js';
 import { chatCommand } from '../commands/chat.js';
@@ -119,6 +129,15 @@ program.addCommand(aiconfigCommand());
 program.addCommand(llmCommand());
 program.addCommand(askCommand());
 program.addCommand(agentCommand());
+program.addCommand(planCommand());
+program.addCommand(treeCommand());
+program.addCommand(readyCommand());
+program.addCommand(doCommand());
+program.addCommand(runCommand());
+program.addCommand(reviewCommand());
+program.addCommand(acceptCommand());
+program.addCommand(rejectCommand());
+program.addCommand(mcpCommand());
 program.addCommand(contextCommand());
 program.addCommand(intentsCommand());
 program.addCommand(chatCommand());

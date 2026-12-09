@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   -- Core fields (keeping 'name' for backward compatibility, but also adding 'description')
   name TEXT NOT NULL,
   description TEXT,
-  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in-progress', 'in_progress', 'blocked', 'done', 'completed', 'cancelled')),
+  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in-progress', 'in_progress', 'blocked', 'review', 'done', 'completed', 'cancelled')),
   priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'critical')),
   
   -- User and assignment

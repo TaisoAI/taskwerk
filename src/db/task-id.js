@@ -40,12 +40,12 @@ export function taskIdExists(taskId, db = null) {
 }
 
 /**
- * Validate task ID format (accepts both TASK-1 and TASK-001 formats)
+ * Validate task ID format (TASK-1, TASK-001, and nested subtasks like TASK-001.2.1)
  * @param {string} taskId - The task ID to validate
  * @returns {boolean} True if valid format
  */
 export function isValidTaskId(taskId) {
-  return /^[A-Z]+-\d+$/.test(taskId);
+  return /^[A-Z]+-\d+(\.\d+)*$/.test(taskId);
 }
 
 /**

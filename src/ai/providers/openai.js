@@ -187,10 +187,11 @@ export class OpenAIProvider extends BaseProvider {
   async complete({
     model,
     messages,
-    temperature = 0.7,
+    temperature,
     maxTokens = 8192,
     stream = false,
     onChunk,
+    tools,
   }) {
     if (!this.isConfigured()) {
       throw new Error('OpenAI provider not configured');
@@ -208,13 +209,9 @@ export class OpenAIProvider extends BaseProvider {
     const response = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-        stream,
-      }),
+      body: JSON.stringify(
+        this.buildBody({ model, messages, temperature, maxTokens, stream, tools })
+      ),
     });
 
     if (!response.ok) {
@@ -227,13 +224,34 @@ export class OpenAIProvider extends BaseProvider {
     }
 
     const data = await response.json();
+    const message = data.choices[0].message;
     return {
-      content: data.choices[0].message.content,
+      content: message.content || '',
+      tool_calls: message.tool_calls || [],
+      stop_reason: data.choices[0].finish_reason,
       usage: {
         prompt_tokens: data.usage.prompt_tokens,
         completion_tokens: data.usage.completion_tokens,
       },
     };
+  }
+
+  buildBody({ model, messages, temperature, maxTokens, stream, tools }) {
+    const body = {
+      model,
+      // Strip taskwerk-internal fields the API would reject.
+      messages: messages.map(({ raw_content: _raw, ...m }) => m),
+      // max_tokens is rejected by reasoning models; max_completion_tokens works on all current ones.
+      max_completion_tokens: maxTokens,
+      stream,
+    };
+    if (temperature !== undefined && temperature !== null) {
+      body.temperature = temperature;
+    }
+    if (tools && tools.length > 0) {
+      body.tools = tools;
+    }
+    return body;
   }
 
   async handleStream(response, onChunk) {

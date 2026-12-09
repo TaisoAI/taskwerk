@@ -19,7 +19,7 @@ export class ListTasksTool extends BaseTool {
           type: 'array',
           items: {
             type: 'string',
-            enum: ['todo', 'in-progress', 'done', 'blocked', 'cancelled'],
+            enum: ['todo', 'in-progress', 'review', 'done', 'blocked', 'cancelled'],
           },
           description: 'Filter by status',
         },

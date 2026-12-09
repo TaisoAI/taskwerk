@@ -886,6 +886,18 @@ export class TaskwerkAPI {
     if (taskId === dependsOnId) {
       throw new ValidationError('Task cannot depend on itself');
     }
+    // Reject the edge if dependsOnId already (transitively) depends on taskId.
+    const reaches = db
+      .prepare(
+        `WITH RECURSIVE chain(id) AS (
+           SELECT depends_on_id FROM task_dependencies WHERE task_id = ?
+           UNION SELECT td.depends_on_id FROM task_dependencies td JOIN chain ON td.task_id = chain.id
+         ) SELECT 1 FROM chain WHERE id = ? LIMIT 1`
+      )
+      .get(dependsOnId, taskId);
+    if (reaches) {
+      throw new ValidationError(`Circular dependency: ${dependsOnId} already depends on ${taskId}`);
+    }
 
     try {
       const stmt = db.prepare(`

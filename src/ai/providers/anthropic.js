@@ -5,31 +5,10 @@ export class AnthropicProvider extends BaseProvider {
     super(config);
     this.baseUrl = 'https://api.anthropic.com/v1';
     this.fallbackModels = [
-      {
-        id: 'claude-3-5-sonnet-20241022',
-        name: 'Claude 3.5 Sonnet (Latest)',
-        description: 'Latest and most capable model',
-      },
-      {
-        id: 'claude-3-5-sonnet-20240620',
-        name: 'Claude 3.5 Sonnet',
-        description: 'Highly capable model',
-      },
-      {
-        id: 'claude-3-opus-20240229',
-        name: 'Claude 3 Opus',
-        description: 'Most capable model for complex reasoning',
-      },
-      {
-        id: 'claude-3-sonnet-20240229',
-        name: 'Claude 3 Sonnet',
-        description: 'Balanced performance and speed',
-      },
-      {
-        id: 'claude-3-haiku-20240307',
-        name: 'Claude 3 Haiku',
-        description: 'Fastest model for simple tasks',
-      },
+      { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', description: 'Default: most capable Opus' },
+      { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', description: 'Fast, strong at coding' },
+      { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', description: 'Fastest and cheapest' },
+      { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', description: 'Most capable, premium' },
     ];
     this.cachedModels = null;
     this.cacheExpiry = null;
@@ -60,9 +39,9 @@ export class AnthropicProvider extends BaseProvider {
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'claude-3-haiku-20240307',
+          model: 'claude-haiku-5-5',
           messages: [{ role: 'user', content: 'Hi' }],
-          max_tokens: 10,
+          max_tokens: 16,
         }),
       });
 
@@ -88,43 +67,22 @@ export class AnthropicProvider extends BaseProvider {
     }
 
     try {
-      // Anthropic doesn't have a public models API, but we can try to detect available models
-      // by making test requests with very small token limits
-      const availableModels = [];
-
-      for (const model of this.fallbackModels) {
-        try {
-          const response = await fetch(`${this.baseUrl}/messages`, {
-            method: 'POST',
-            headers: {
-              'anthropic-version': '2023-06-01',
-              'x-api-key': this.config.api_key,
-              'content-type': 'application/json',
-            },
-            body: JSON.stringify({
-              model: model.id,
-              messages: [{ role: 'user', content: 'Hi' }],
-              max_tokens: 1,
-            }),
-          });
-
-          if (response.ok || response.status === 400) {
-            // 400 might be due to too few tokens, which means model exists
-            availableModels.push(model);
-          }
-        } catch (error) {
-          // Skip models that error
-          continue;
-        }
+      const response = await fetch(`${this.baseUrl}/models?limit=100`, {
+        headers: { 'anthropic-version': '2023-06-01', 'x-api-key': this.config.api_key },
+      });
+      if (!response.ok) {
+        return this.fallbackModels;
       }
-
-      // Cache results
-      this.cachedModels = availableModels.length > 0 ? availableModels : this.fallbackModels;
+      const data = await response.json();
+      const models = (data.data || []).map(m => ({
+        id: m.id,
+        name: m.display_name || m.id,
+        description: m.max_input_tokens ? `${Math.round(m.max_input_tokens / 1000)}K context` : '',
+      }));
+      this.cachedModels = models.length > 0 ? models : this.fallbackModels;
       this.cacheExpiry = Date.now() + this.cacheTimeout;
-
       return this.cachedModels;
     } catch (error) {
-      // Fall back to static list on error
       return this.fallbackModels;
     }
   }
@@ -132,7 +90,7 @@ export class AnthropicProvider extends BaseProvider {
   async complete({
     model,
     messages,
-    temperature = 0.7,
+    temperature,
     maxTokens = 8192,
     stream = false,
     onChunk,
@@ -142,17 +100,36 @@ export class AnthropicProvider extends BaseProvider {
       throw new Error('Anthropic provider not configured');
     }
 
+    const system = messages
+      .filter(m => m.role === 'system')
+      .map(m => m.content)
+      .join('\n\n');
+
     const body = {
       model,
-      messages: this.formatMessages(messages),
-      temperature,
+      messages: this.formatMessages(messages.filter(m => m.role !== 'system')),
       max_tokens: maxTokens,
       stream,
     };
+    if (system) {
+      body.system = system;
+    }
+    // Current Claude models reject sampling parameters; only send one if a caller asks.
+    if (temperature !== undefined && temperature !== null) {
+      body.temperature = temperature;
+    }
 
-    // Add tools if provided
+    // Accept OpenAI-style {type:'function', function:{...}} specs and convert them.
     if (tools && tools.length > 0) {
-      body.tools = tools;
+      body.tools = tools.map(t =>
+        t.function
+          ? {
+              name: t.function.name,
+              description: t.function.description,
+              input_schema: t.function.parameters || { type: 'object', properties: {} },
+            }
+          : t
+      );
     }
 
     const response = await fetch(`${this.baseUrl}/messages`, {
@@ -180,6 +157,9 @@ export class AnthropicProvider extends BaseProvider {
     const result = {
       content: '',
       tool_calls: [],
+      stop_reason: data.stop_reason,
+      // Native content blocks (incl. thinking) so callers can replay them unchanged.
+      raw_content: data.content,
       usage: {
         prompt_tokens: data.usage.input_tokens,
         completion_tokens: data.usage.output_tokens,
@@ -206,33 +186,38 @@ export class AnthropicProvider extends BaseProvider {
   }
 
   formatMessages(messages) {
-    // Ensure messages alternate between user and assistant
     const formatted = [];
-    let lastRole = null;
+    const last = () => formatted[formatted.length - 1];
 
     for (const msg of messages) {
       if (msg.role === 'system') {
-        // Convert system messages to user messages with context
-        formatted.push({
-          role: 'user',
-          content: `System: ${msg.content}`,
-        });
-        lastRole = 'user';
+        // Callers should pass system prompts separately; keep legacy behaviour as a fallback.
+        formatted.push({ role: 'user', content: `System: ${msg.content}` });
       } else if (msg.role === 'tool') {
-        // Format tool results
-        formatted.push({
-          role: 'user',
-          content: [
-            {
-              type: 'tool_result',
-              tool_use_id: msg.tool_call_id,
-              content: msg.content,
-            },
-          ],
-        });
-        lastRole = 'user';
-      } else if (msg.role === 'assistant' && msg.tool_calls) {
-        // Format assistant message with tool calls
+        const block = { type: 'tool_result', tool_use_id: msg.tool_call_id, content: msg.content };
+        if (typeof msg.content === 'string' && msg.content.startsWith('Error:')) {
+          block.is_error = true;
+        }
+        // All results for one assistant turn go back in a single user message.
+        const prev = last();
+        if (
+          prev &&
+          prev.role === 'user' &&
+          Array.isArray(prev.content) &&
+          prev.content.every(b => b.type === 'tool_result')
+        ) {
+          prev.content.push(block);
+        } else {
+          formatted.push({ role: 'user', content: [block] });
+        }
+      } else if (
+        msg.role === 'assistant' &&
+        Array.isArray(msg.raw_content) &&
+        msg.raw_content.length
+      ) {
+        // Replay the provider's own blocks verbatim (thinking blocks must not be edited).
+        formatted.push({ role: 'assistant', content: msg.raw_content });
+      } else if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length) {
         const content = [];
         if (msg.content) {
           content.push({ type: 'text', text: msg.content });
@@ -242,28 +227,19 @@ export class AnthropicProvider extends BaseProvider {
             type: 'tool_use',
             id: toolCall.id,
             name: toolCall.function.name,
-            input: JSON.parse(toolCall.function.arguments),
+            input: JSON.parse(toolCall.function.arguments || '{}'),
           });
         }
-        formatted.push({
-          role: 'assistant',
-          content,
-        });
-        lastRole = 'assistant';
-      } else if (msg.role === lastRole && msg.role !== 'assistant') {
-        // Combine consecutive messages from same role (except assistant)
-        const last = formatted[formatted.length - 1];
-        if (typeof last.content === 'string') {
-          last.content += `\n\n${msg.content}`;
+        formatted.push({ role: 'assistant', content });
+      } else if (msg.role === 'user' && last()?.role === 'user') {
+        const prev = last();
+        if (typeof prev.content === 'string') {
+          prev.content += `\n\n${msg.content}`;
         } else {
-          last.content.push({ type: 'text', text: msg.content });
+          prev.content.push({ type: 'text', text: msg.content });
         }
       } else {
-        formatted.push({
-          role: msg.role,
-          content: msg.content,
-        });
-        lastRole = msg.role;
+        formatted.push({ role: msg.role, content: msg.content || '(empty)' });
       }
     }
 

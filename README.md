@@ -6,546 +6,242 @@
 ```text
 ████████╗ █████╗ ███████╗██╗  ██╗██╗    ██╗███████╗██████╗ ██╗  ██╗
 ╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝██║    ██║██╔════╝██╔══██╗██║ ██╔╝
-   ██║   ███████║███████╗█████╔╝ ██║ █╗ ██║█████╗  ██████╔╝█████╔╝ 
-   ██║   ██╔══██║╚════██║██╔═██╗ ██║███╗██║██╔══╝  ██╔══██╗██╔═██╗ 
+   ██║   ███████║███████╗█████╔╝ ██║ █╗ ██║█████╗  ██████╔╝█████╔╝
+   ██║   ██╔══██║╚════██║██╔═██╗ ██║███╗██║██╔══╝  ██╔══██╗██╔═██╗
    ██║   ██║  ██║███████║██║  ██╗╚███╔███╔╝███████╗██║  ██║██║  ██╗
    ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝ ╚══╝╚══╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝
 ```
 
-A task management CLI with AI integration for development workflows.
+A task ledger and supervisor for coding agents.
 
 ## What is Taskwerk?
 
-Taskwerk is a command-line task manager that integrates with AI models (Claude, GPT, Mistral, Llama) to help manage development tasks. It stores tasks in SQLite and supports markdown import/export.
+Coding agents are good at doing a task and bad at keeping track of a project: they forget the plan between sessions, decide for themselves what they may touch, and call their own work done. Taskwerk does those jobs for them.
 
-### Features
+- **It keeps the plan.** A goal becomes a tree of tasks with dependencies, stored in SQLite in your project. The plan, the reasons earlier attempts failed and your review feedback survive across sessions and across agents.
+- **It decides what an agent may do, and checks what it did.** Every tool call is checked before it runs, and the workspace is compared after it.
+- **It does not let an agent close its own work.** Work is *submitted*, taskwerk runs the check itself, and you accept or reject it.
 
-- **Task Management**: Create, update, list, and track tasks with priority, status, and tags
-- **Task Organization**: Split tasks into subtasks and manage dependencies
-- **AI Integration**: Ask questions about your tasks or let AI agents help complete them
-- **Intent Capture**: Natural language processing extracts and tracks actionable intents from your requests
-- **Local Storage**: SQLite database keeps your data on your machine
-- **Markdown Support**: Import and export tasks as markdown for sharing or backup
+The coding is done by a **doer**: one of two small built-in agents, or any agent that speaks MCP, such as Claude Code. Without AI, taskwerk is also an ordinary task manager.
 
-## 🎯 Quick Start
+> **Status.** The ledger, review and doer commands below are newer than the latest npm release (0.7.13). To use them now, install from source (see [Contributing](#contributing)). They are tested against scripted models; runs against real models are still being evaluated.
 
-### Installation
+## Quick start
 
 ```bash
-# Install globally via npm
-npm install -g taskwerk
-
-# Or use npx (no installation required)
-npx taskwerk init
+npm install -g taskwerk        # or run from source, see Contributing
+cd my-project
+twrk init                      # creates .taskwerk/ in this directory
+twrk aiconfig --choose         # pick a provider and model, and enter the API key
 ```
 
-### Your First 5 Minutes with Taskwerk
+`taskwerk` and `twrk` are the same command.
+
+### Let taskwerk plan and run the work
 
 ```bash
-# 1. Initialize taskwerk in your project
-taskwerk init
-
-# 2. Add your first task
-taskwerk add "Set up development environment" -p high
-
-# 3. View your tasks
-taskwerk list
-
-# 4. Add more tasks with details
-taskwerk add "Write unit tests for auth module" -p medium --tags backend,testing
-taskwerk add "Review PR #42" -p high --due tomorrow
-
-# 5. Use AI to help manage tasks
-taskwerk ask "What should I work on first?"
-taskwerk agent "Break down the auth module task into subtasks"
+twrk plan "Add rate limiting to the API" --depth 2   # goal -> tree of tasks
+twrk tree                                            # the tree, with what is ready
+twrk run TASK-001 --verify "npm test"                # doers work the ready tasks
+twrk review                                          # what is waiting for you
+twrk review TASK-001.2                               # summary, check result, patch
+twrk accept TASK-001.2                               # apply the patch (not committed)
+twrk reject TASK-001.3 -m "no eviction of old keys"  # back to todo, with feedback
 ```
 
-### Real-World Example
+Your checkout is not touched until you accept, and nothing is ever committed: `accept` applies the patch to your working tree and leaves committing to you.
 
-Let's say you're starting a new feature:
+### Or let Claude Code (or another MCP agent) do the work
 
 ```bash
-# Create a parent task for the feature
-taskwerk add "Implement user authentication" -p high --tags feature,backend
-
-# Use AI to help plan
-taskwerk agent "Create subtasks for implementing user authentication with JWT"
-
-# The agent creates subtasks for you:
-# ✅ Created task TASK-123: Design authentication API endpoints
-# ✅ Created task TASK-124: Implement JWT token generation  
-# ✅ Created task TASK-125: Add password hashing with bcrypt
-# ✅ Created task TASK-126: Create login/logout endpoints
-# ✅ Created task TASK-127: Add authentication middleware
-# ✅ Created task TASK-128: Write tests for auth flow
-
-# Check your tasks by tag
-taskwerk list --tag auth
-
-# Get AI insights
-taskwerk ask "Show me the auth tasks ordered by dependency"
-
-# Start working on a task
-taskwerk update TASK-124 --status in-progress
-
-# Add notes as you work
-taskwerk update TASK-124 --note "Using RS256 algorithm for better security"
-
-# Complete a task
-taskwerk update TASK-124 --status done
+claude mcp add taskwerk -- twrk mcp     # run in the project directory
 ```
 
-## 🤖 AI Integration
+Claude Code can then see the tree, claim a task, read its briefing, add notes and submit its work for review. It cannot accept its own work; you do that with `twrk review` and `twrk accept`.
 
-Taskwerk features deep AI integration with support for multiple providers:
-
-### Supported AI Providers
-
-- **Anthropic Claude** (Claude 3.5 Sonnet, Claude 3 Opus)
-- **OpenAI** (GPT-4, GPT-4 Turbo, GPT-3.5)
-- **Ollama** (Local models - Llama 3, Mistral, Gemma)
-- **LM Studio** (Local model server)
-- **Grok** (X.AI models)
-- **Mistral** (Mistral Large, Mixtral)
-
-### AI Commands
-
-#### `taskwerk aiconfig`
-Configure your AI providers and models:
+### Or use it as a plain task manager
 
 ```bash
-# Interactive configuration
-taskwerk aiconfig --choose
-
-# Set provider directly
-taskwerk aiconfig --provider openai --model gpt-4-turbo
-
-# Configure API keys
-taskwerk aiconfig --set anthropic.api_key=your-key-here
-taskwerk aiconfig --set openai.api_key=your-key-here
-
-# List available models
-taskwerk aiconfig --list-models
-
-# Test connections
-taskwerk aiconfig --test
+twrk addtask "Fix login bug" -p high -t bug
+twrk list
+twrk start 1                   # 1 means TASK-001; subtasks need the full ID
+twrk updatetask 1 --note "Token expiry was in seconds, not ms"
+twrk done 1
 ```
 
-#### `taskwerk ask`
-Get intelligent insights about your tasks and projects:
+## How a task moves
+
+```
+todo --claim--> in-progress --submit--> review --accept--> done
+                    |                      \--reject--> todo (feedback kept)
+                    \--release / failed run--> todo | blocked
+```
+
+- **Ready.** A task is ready when it is `todo`, unclaimed, has no subtasks of its own, is not tagged `needs-plan`, has no parent that is done, cancelled or blocked, and everything it (and its parents) depends on is done. `twrk ready` lists these; `twrk run` works them in priority order.
+- **Claim.** One agent holds a task at a time. Claims expire after 2 hours without activity.
+- **Review.** Submitted, not yet accepted. Tasks in review do not unblock the tasks that depend on them.
+- **Reject.** Drops the submission and keeps your feedback; the next attempt is shown it.
+- **Rollup.** When the last subtask of a parent is accepted or marked done, the parent closes too.
+
+## Planning: `twrk plan`
 
 ```bash
-# Ask about priorities
-taskwerk ask "What are my high priority tasks?"
-
-# Get project insights  
-taskwerk ask "Analyze my backend tasks and suggest an order"
-
-# Include file context
-taskwerk ask "How do these tasks relate to the roadmap?" -f ROADMAP.md
-
-# Include current tasks
-taskwerk ask "What's the status of the auth feature?" -t
+twrk plan "Migrate auth to JWT"           # new goal: creates the root task and plans it
+twrk plan TASK-004 --depth 2              # plan an existing task, two levels deep
+twrk plan TASK-004 --dry-run              # show the plan without writing it
 ```
 
-#### `taskwerk agent`
-Let AI actively help manage and organize your tasks:
+The planner makes one model call per level. A subtask is a *leaf* when one agent can complete and check it in a single run; anything bigger is tagged `needs-plan` and stays out of the ready queue until it is planned too. Each subtask can carry a `verify` command. Plans are checked (unique keys, known dependencies, no cycles) before anything is written, and every planned task records who planned it, with which model.
+
+You can also build the tree by hand with `twrk addtask "…" -P TASK-004`.
+
+## Running doers: `twrk do` and `twrk run`
 
 ```bash
-# Break down complex tasks
-taskwerk agent "Split the database migration task into smaller steps"
-
-# Organize your backlog
-taskwerk agent "Group related tasks and add appropriate tags"
-
-# Generate task lists from requirements
-taskwerk agent "Create tasks from the requirements in spec.md" -f spec.md
-
-# Plan your day
-taskwerk agent "Create a prioritized task list for today based on deadlines"
+twrk do TASK-007 --verify "npm test -- auth"     # one task
+twrk do "Fix the off-by-one in src/pager.js"     # an instruction creates a task first
+twrk run TASK-004 --max-tasks 10 --keep-going    # every ready task under TASK-004
+twrk run TASK-004 --verify "npm test" --auto-accept   # accept work that passes the check
 ```
 
-#### `taskwerk llm`
-Direct access to language models for general purpose use:
+What a run does:
+
+1. **Claims** the task as `@doer-<name>`, so no other agent takes it.
+2. **Isolates** the work in a git worktree under `.git/taskwerk-worktrees/`. Your uncommitted changes are copied in and `node_modules` / `.venv` are linked so tests run. `--in-place` turns this off.
+3. **Briefs** the doer: where the task sits in the tree, what its dependencies produced, earlier failed attempts, your feedback, and how the work will be checked.
+4. **Supervises** every tool call (see below).
+5. **Checks** the work: taskwerk runs the verify command itself (`--verify`, or the one the planner set). If it fails, the doer sees the output and tries again (`--retries`, default 2).
+6. **Submits** the doer's changes as a patch in `.taskwerk/runs/` and moves the task to `review`. With `--auto-accept` and a passing check, the patch is applied and the task accepted, so `twrk run` can work down a chain of dependent tasks.
+
+A run that the supervisor stops leaves the task `blocked`; other failures return it to `todo`, and the next attempt is told what went wrong.
+
+### The two doers
+
+| | `--doer pi` (default) | `--doer swe` |
+|---|---|---|
+| Modelled on | [pi](https://github.com/badlogic/pi-mono) | [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) |
+| Works by | tool calls: `read`, `write`, `edit`, `bash` | one shell command per reply, read from the text |
+| Needs | a model with tool calling (Anthropic, OpenAI) | any chat model, including local ones |
+
+### Permissions and supervision
+
+| `--mode` | Allowed without asking |
+|---|---|
+| `read-only` | reads and read-only commands; everything else is denied |
+| `ask` | reads only; asks you about everything else |
+| `auto` (default) | reads, writes inside the allowed paths, test and build commands; asks about unknown, network and git-history commands |
+| `yolo` | everything except the always-denied list |
+
+- `--allow-path <glob>` limits where the doer may write; `--protect <glob>` forbids paths.
+- Writes to `.git`, `.taskwerk` and `.env*` are always refused, and `sudo`, `rm -rf /` and `curl | sh` always denied.
+- After each call that could change files, taskwerk compares the workspace. A change outside the allowed paths stops the run, whatever the command looked like.
+- The same call repeated 3 times gets a warning, 5 times stops the run; so do 5 refusals in a row or running out of `--max-tool-calls`.
+- Every decision is logged to `.taskwerk/runs/<run>.jsonl` and summarised on the task.
+- Without a terminal (`--non-interactive`), anything that would ask is refused.
+
+This is a set of checks, not a sandbox: the doer runs as your user. For untrusted work, run taskwerk in a container.
+
+## MCP: `twrk mcp`
+
+`twrk mcp` serves the ledger over MCP (stdio) for any agent. Tools: `taskwerk_tree`, `taskwerk_ready`, `taskwerk_show` (with the briefing), `taskwerk_claim`, `taskwerk_note`, `taskwerk_submit`, `taskwerk_release`, `taskwerk_plan`. There is no accept tool.
 
 ```bash
-# Quick questions
-taskwerk llm "Explain the difference between JWT and OAuth"
-
-# Code generation
-taskwerk llm "Write a Python function to validate email addresses"
-
-# Pipe input/output
-cat error.log | taskwerk llm "What's causing this error?"
-taskwerk llm "Generate 10 test cases for a login API" > test-cases.md
+claude mcp add taskwerk -- twrk mcp
 ```
 
-### AI Tools System
+For other clients: command `twrk`, arguments `["mcp"]`, working directory your project. An agent is named after its MCP client unless it passes its own name.
 
-Taskwerk includes tools that allow AI to interact with your tasks and files:
+MCP agents use the ledger, but their own tool calls are not supervised by taskwerk; that is done only for runs started with `twrk do` and `twrk run`.
+
+## Managing tasks by hand
 
 ```bash
-# List available AI tools
-taskwerk aiconfig --list-tools
-
-# Available tools include:
-# - list_tasks: List and filter tasks
-# - add_task: Create new tasks
-# - update_task: Modify existing tasks  
-# - read_file: Read file contents
-# - write_file: Write files (agent mode only)
-# - list_files: Browse directory contents
-# - search_code: Search for patterns in code
+twrk addtask "Security audit" -p critical -t security -d "Q4 audit"
+twrk addtask "Write tests" -P TASK-001          # subtask
+twrk list                                       # active tasks
+twrk list --all --tree                          # everything, as a tree
+twrk list -s todo -p high -t bug                # filter
+twrk search "login"
+twrk showtask 1
+twrk updatetask 1 -p high -a @sarah --add-tags urgent --note "Blocked on API"
+twrk start 1  |  twrk block 1  |  twrk done 1
+twrk statustask 1 cancelled
+twrk splittask 1 -n "Backend" "Frontend"
+twrk deletetask 1
+twrk status                                     # summary of the project
 ```
 
-### AI Chat Context & Conversations
+Statuses: `todo`, `in-progress`, `blocked`, `review`, `done`, `cancelled`. Priorities: `low`, `medium`, `high`, `critical`.
 
-Taskwerk maintains conversation history for AI interactions, enabling continuous discussions about your tasks and projects. Each conversation is stored in SQLite with full history, allowing you to pick up where you left off.
-
-#### How Conversations Work
-
-- **Project Conversations**: Automatically created per-project when in a taskwerk directory
-- **Global Conversations**: Available anywhere for general or cross-project discussions
-- **Named Conversations**: Create topic-specific conversations (e.g., "work", "learning")
-- **Smart Continuation**: Automatically continues recent conversations within 1 hour
-
-#### Visual Context Indicators
-
-Taskwerk clearly shows which conversation is active:
-
-```
-────────────────────────────────────────────────────────────
-📁 💬 Active conversation: myproject project
-   Continuing with 5 messages of history
-   Use --new to start fresh, or twrk context to manage
-────────────────────────────────────────────────────────────
-```
-
-Icons indicate:
-- 📁 Project conversation | 🌍 Global conversation
-- 💬 Ask mode (read-only) | 🤖 Agent mode (can modify)
-
-#### Managing Conversations
+### Import and export
 
 ```bash
-# List all your conversations
-taskwerk context list
-taskwerk context list --all  # Include older conversations
-
-# View conversation history
-taskwerk context show           # Current conversation
-taskwerk context show work      # Specific conversation
-taskwerk context show CHAT-001  # By ID
-
-# Switch between conversations
-taskwerk context switch work    # Shows how to use it
-
-# Manage conversations
-taskwerk context rename CHAT-001 "sprint-planning"
-taskwerk context delete old-discussion
+twrk export                                 # active tasks to a dated markdown file
+twrk export -o tasks.md --all --with-metadata
+twrk export -f json --stdout | jq '.[] | select(.priority=="high")'
+twrk import tasks.md --dry-run
+twrk import tasks.json -f json
 ```
 
-#### Using Conversations
+## AI configuration
 
 ```bash
-# Continue current conversation
-taskwerk ask "What were we discussing?"
-
-# Use named conversations for topics
-taskwerk ask --context work "Remember this sprint idea"
-taskwerk ask --context learning "What should I study next?"
-
-# Start fresh when needed
-taskwerk ask --new "Let's discuss something different"
-
-# Agent mode maintains separate conversations
-taskwerk agent "Continue the feature we planned"
+twrk aiconfig --choose                         # interactive
+twrk aiconfig --set anthropic.api_key=...      # store a key
+twrk aiconfig --provider anthropic --model <model-id>
+twrk aiconfig --list-models anthropic
+twrk aiconfig --test
+twrk aiconfig --show-origin                    # what is set where
 ```
 
-#### Context Command Examples
+Settings go to the project (`.taskwerk/config.yml`) by default, or to `~/.config/taskwerk/` with `--global`. `twrk plan`, `do` and `run` also take `--provider` and `--model`.
+
+Providers: Anthropic, OpenAI, Mistral, Grok, Ollama and LM Studio. The `pi` doer needs tool calling, currently Anthropic or OpenAI; the planner and the `swe` doer work with any of them.
+
+### Older AI commands
+
+These predate the ledger and are likely to change or be removed:
+
+- `twrk ask "…"` answers questions about your tasks and files (read-only).
+- `twrk agent "…"` is a chat agent that can edit tasks and files, without the supervision described above.
+- `twrk chat`, `twrk context` hold conversations.
+- `twrk intents` tracks requests captured from chat.
+- `twrk llm "…"` sends a prompt straight to the configured model.
+
+## Files
+
+```
+.taskwerk/
+├── taskwerk.db          tasks, notes, timeline (SQLite)
+├── config.yml           project settings
+├── taskwerk_rules.md    project conventions
+├── runs/                one .jsonl log and one .patch per doer run
+└── logs/
+```
+
+`config.yml` and `taskwerk_rules.md` can be committed and shared. `taskwerk.db`, `runs/` and `logs/` are local state; add them to `.gitignore` unless you mean to share the task data.
+
+## Documentation
+
+- [Agents, doers and the ledger](docs/doers.md): the full design, with its limits
+- [Build guide](docs/BUILD.md)
+- [Release process](docs/release-process.md)
+
+`twrk <command> --help` has examples for every command.
+
+## Contributing
 
 ```bash
-# See what conversations you have
-$ taskwerk context list
-🗨️  Your Chat Conversations
-
-📁 Current Project (myapp)
-  🟢 💬 auth-implementation (myapp) [CHAT-003]
-     Last active: 2 hours ago • 12 messages
-     Started with: "Help me implement JWT authentication"
-
-🌍 Global Conversations  
-  🟢 💬 work (Global) [CHAT-001]
-     Last active: 1 hour ago • 8 messages
-
-# Review a conversation
-$ taskwerk context show auth-implementation
-🗨️  Conversation Details
-
-📁 💬 auth-implementation
-ID: CHAT-003
-Project: myapp
-Created: 2024-01-15 10:30:00
-Messages: 12
-
-────────────────────────────────────────────────────────────
-👤 You [10:30:15]
-Help me implement JWT authentication for the user API
-
-🤖 Assistant [10:30:18]
-I'll help you implement JWT authentication. Let me break this down...
-```
-
-### AI Command Intelligence
-
-Taskwerk's AI assistants use a sophisticated metadata system to understand your intent and suggest the right commands:
-
-```bash
-# Natural language queries
-$ taskwerk ask "how do I find all my high priority bugs?"
-
-# AI understands your intent and suggests:
-task list --priority high --tags bug
-search 'bug' --priority high --assignee @me
-
-# Discover command capabilities
-$ taskwerk ask "what can I do with contexts?"
-
-# Learn about features naturally
-$ taskwerk ask "show me overdue tasks"
-```
-
-The AI metadata system:
-- **Understands Intent**: Extracts what you're trying to do from natural language
-- **Suggests Commands**: Provides relevant command examples based on your needs
-- **Self-Updates**: Automatically learns about new commands as they're added
-- **Context-Aware**: Provides help specific to your current situation
-
-See [AI Metadata System](docs/ai-metadata-system.md) for technical details.
-
-## 📋 Core Features
-
-### Task Management
-
-```bash
-# Add tasks with various options
-taskwerk add "Task description" \
-  --priority high \
-  --status in-progress \
-  --tags frontend,urgent \
-  --due "next friday" \
-  --assigned john
-
-# List tasks with filtering
-taskwerk list --status active
-taskwerk list --priority high
-taskwerk list --tag backend
-taskwerk list --assigned me
-taskwerk list --search "auth"
-
-# View task details
-taskwerk show TASK-123
-
-# Update tasks
-taskwerk update TASK-123 --status done
-taskwerk update TASK-123 --add-tag reviewed
-taskwerk update TASK-123 --note "Fixed edge case with empty passwords"
-
-# Delete tasks
-taskwerk delete TASK-123
-```
-
-### Advanced Task Features
-
-#### Task Dependencies
-```bash
-# Create dependent tasks
-taskwerk add "Deploy to production" --depends-on TASK-100,TASK-101
-```
-
-#### Task Notes
-```bash
-# Add detailed notes to tasks
-taskwerk update TASK-123 --note "Remember to update the documentation"
-taskwerk show TASK-123 --notes
-```
-
-#### Task Search
-```bash
-# Full-text search across tasks
-taskwerk search "authentication"
-taskwerk search "bug" --status open --priority high
-```
-
-#### Task Split
-```bash
-# Split a large task into subtasks
-taskwerk split TASK-123 \
-  "Research payment providers" \
-  "Implement Stripe integration" \
-  "Add payment webhook handlers" \
-  "Write payment tests"
-```
-
-### Import/Export
-
-Taskwerk supports markdown-based import/export for easy sharing and backup:
-
-```bash
-# Export tasks to markdown
-taskwerk export tasks.md
-taskwerk export tasks.md --status active
-taskwerk export tasks.md --tag sprint-42
-
-# Import tasks from markdown
-taskwerk import tasks.md
-taskwerk import tasks.md --dry-run  # Preview what will be imported
-
-# Markdown format supports:
-# - Checkboxes for status
-# - Tags with #hashtags
-# - Priorities with !, !!, !!!
-# - Metadata in YAML frontmatter
-```
-
-## 🛠️ Configuration
-
-Taskwerk stores configuration in `~/.taskwerk/config.yml`:
-
-```yaml
-general:
-  defaultPriority: medium
-  defaultStatus: todo
-  taskPrefix: TASK
-  colors: true
-  dateFormat: YYYY-MM-DD
-
-database:
-  path: ~/.taskwerk/tasks.db
-  backupEnabled: true
-  backupCount: 5
-
-ai:
-  defaultProvider: anthropic
-  defaultModel: claude-3-5-sonnet-20241022
-  providers:
-    anthropic:
-      api_key: ${ANTHROPIC_API_KEY}
-    openai:
-      api_key: ${OPENAI_API_KEY}
-```
-
-Environment variables are supported using `${VAR_NAME}` syntax.
-
-## 📚 Documentation
-
-- [CLI Reference](docs/cli-reference.md) - Complete command reference
-- [Chat Contexts Guide](docs/chat-contexts.md) - Conversation management in detail
-- [LLM Examples](docs/llm-examples.md) - Advanced AI usage examples
-- [Build Guide](docs/BUILD.md) - Building from source
-
-## 📚 Advanced Usage
-
-### Custom Workflows
-
-Create custom task templates:
-
-```bash
-# Create a bug report template
-taskwerk add "Bug: $1" --template bug \
-  --priority high \
-  --tags bug,needs-investigation \
-  --assign qa-team
-```
-
-### Aliases and Shortcuts
-
-```bash
-# Both 'taskwerk' and 'twrk' commands are available
-twrk ls          # Short for taskwerk list
-twrk a "Fix bug" # Short for taskwerk add
-```
-
-### Integration with Other Tools
-
-```bash
-# Export for project management tools
-taskwerk export --format json > tasks.json
-
-# Generate reports
-taskwerk list --format json | jq '.[] | select(.priority=="high")'
-
-# Create GitHub issues
-taskwerk list --tag bug --format json | \
-  jq -r '.[] | "gh issue create --title \"" + .description + "\""' | sh
-```
-
-## 🏗️ Architecture
-
-Taskwerk is built with:
-
-- **Node.js 18+** for modern JavaScript features
-- **SQLite** for fast, reliable local storage
-- **Commander.js** for robust CLI parsing  
-- **Chalk** for beautiful terminal output
-- **Inquirer** for interactive prompts
-- **Better-sqlite3** for synchronous database operations
-- **YAML** for human-friendly configuration
-
-## 🤝 Contributing
-
-We welcome contributions! Here's how to get started:
-
-```bash
-# Clone the repository
 git clone https://github.com/TaisoAI/taskwerk.git
 cd taskwerk
-
-# Install dependencies
 npm install
-
-# Run tests
-npm test
-
-# Run in development
-npm run dev -- list
-
-# Build the project
-npm run build
+npm link            # puts this checkout's taskwerk / twrk on your PATH
+npm test            # lint + tests
+npm run dev -- list # run the CLI from source
 ```
 
-### Release Process
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/release-process.md](docs/release-process.md).
 
-We use a two-phase release process for reliability:
-
-```bash
-# Phase 1: Validate with CI
-npm run run-ci
-
-# Phase 2: Publish release (after CI passes)
-npm run publish-release
-```
-
-See [docs/release-process.md](docs/release-process.md) for detailed release instructions.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines.
-
-## 📄 License
+## License
 
 MIT © [Taiso.ai](https://www.taiso.ai)
-
-## 🙏 Acknowledgments
-
-Built with ❤️ by developers, for developers. Special thanks to all contributors and the open source community.
-
----
-
-**Ready to supercharge your productivity?**
-
-```bash
-npm install -g taskwerk
-taskwerk init
-taskwerk ask "What should I build today?"
-```
-
-Join us in making task management intelligent, efficient, and actually enjoyable. 🚀

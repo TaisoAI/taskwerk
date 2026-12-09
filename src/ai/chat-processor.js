@@ -82,7 +82,6 @@ async function processAskMessage(message, context, modelOverride, contextManager
   // Prepare completion parameters
   const completionParams = {
     messages,
-    temperature: 0.7,
     maxTokens: 8192,
     tools: toolExecutor.getToolSpecs(),
     verbose: false,
@@ -195,7 +194,6 @@ async function processAgentMessage(message, context, modelOverride, contextManag
   // Prepare completion parameters
   const completionParams = {
     messages,
-    temperature: 0.7,
     maxTokens: 8192,
     tools: toolExecutor.getToolSpecs(),
     verbose: false,

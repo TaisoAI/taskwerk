@@ -861,7 +861,6 @@ export class IntentProcessor {
             content: prompt,
           },
         ],
-        temperature: 0.7,
         maxTokens: 500,
       });
 
